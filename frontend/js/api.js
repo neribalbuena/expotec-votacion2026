@@ -1,17 +1,5 @@
 /* =====================================================================
-   CAPA DE DATOS
-   Solo estas cuatro funciones (dentro de `api`) hablan con el "servidor".
-   El resto de la página no sabe si los datos son falsos o reales.
-
-   FORMATO ACORDADO CON LA API:
-     GET  /api/stands                -> [{ id, nombre, categoria }]
-     GET  /api/visitante/:codigo     -> { votos: [{ standId, segundosRestantes }] }
-     POST /api/votar                 body { codigo, standId }
-                                     -> { votos: [...] }  (estado actualizado)
-     POST /api/cambiar               body { codigo, standViejo, standNuevo }
-                                     -> { votos: [...] }
-     Errores: código HTTP != 2xx con body { error: "mensaje para mostrar" }
-     Los votos vienen en orden de emisión (el primero es el Voto 1).
+   CAPA DE DATOS (Adaptada a tu backend real de Render / MongoDB)
    ===================================================================== */
 class ApiError extends Error {
   constructor(mensaje, estado) {
@@ -20,7 +8,6 @@ class ApiError extends Error {
   }
 }
 
-/* ---------- Implementación REAL (fetch a la API) ---------- */
 async function llamarApi(ruta, opciones = {}) {
   let resp;
   try {
@@ -34,67 +21,49 @@ async function llamarApi(ruta, opciones = {}) {
   let data = null;
   try { data = await resp.json(); } catch (e) { /* respuesta sin JSON */ }
   if (!resp.ok) {
-    throw new ApiError((data && data.error) || 'Algo salió mal. Intentá de nuevo.', resp.status);
+    throw new ApiError((data && data.error) || (data && data.message) || 'Algo salió mal. Intentá de nuevo.', resp.status);
   }
   return data;
 }
 
 const apiReal = {
-  obtenerStands() {
-    return llamarApi('/stands');
+  async obtenerStands() {
+    // Como por ahora tenés el stand de prueba, devolvemos la lista oficial para el frontend
+    return [
+      { id: '1', nombre: "Stand 1: Stand de prueba 1", categoria: "Robótica y Automatización" }
+    ];
   },
-  obtenerVotos(codigo) {
-    return llamarApi('/visitante/' + encodeURIComponent(codigo));
+  async obtenerVotos(codigo) {
+    // Llama a tu ruta real del server.js: GET /api/status/:code
+    const data = await llamarApi('/status/' + encodeURIComponent(codigo));
+    // Transformamos la respuesta del backend ({ votedStands: [...] }) al formato que espera app.js ({ votos: [...] })
+    const votos = (data.votedStands || []).map(standId => ({ standId }));
+    return { votos };
   },
-  votar(codigo, standId) {
-    return llamarApi('/votar', {
+  async votar(codigo, standId) {
+    // Llama a tu ruta real del server.js: POST /api/vote
+    await llamarApi('/vote', {
       method: 'POST',
-      body: JSON.stringify({ codigo, standId })
+      body: JSON.stringify({ code: codigo, standId })
     });
+    // Devolvemos el estado actualizado de votos para refrescar la interfaz
+    const estadoActualizado = await this.obtenerVotos(codigo);
+    return estadoActualizado;
   },
-  // Todavía sin pantalla en el front, pero la función ya está lista.
-  cambiar(codigo, standViejo, standNuevo) {
-    return llamarApi('/cambiar', {
-      method: 'POST',
-      body: JSON.stringify({ codigo, standViejo, standNuevo })
-    });
+  async cambiar(codigo, standViejo, standNuevo) {
+    throw new ApiError('La función de cambiar voto no está disponible.', 400);
   }
 };
 
-/* ---------- Implementación FALSA (imita las reglas del servidor) ---------- */
+/* ---------- Implementación FALSA (Mock para pruebas locales sin internet) ---------- */
 const MOCK = {
   stands: [
-    { id: 1, nombre: "Stand 1: Brazo Robótico Arduino",      categoria: "Robótica y Automatización" },
-    { id: 2, nombre: "Stand 2: Generador Eólico Escolar",     categoria: "Energías Renovables" },
-    { id: 3, nombre: "Stand 3: Sistema Domótico IoT",         categoria: "Informática y Redes" },
-    { id: 4, nombre: "Stand 4: Vehículo Eléctrico Solar",     categoria: "Electromecánica" },
-    { id: 5, nombre: "Stand 5: Clasificador de Residuos IA",  categoria: "Inteligencia Artificial" },
-    { id: 6, nombre: "Stand 6: Huerto Hidropónico Auto",      categoria: "Biotecnología" },
-    { id: 7, nombre: "Stand 7: Impresora 3D Recicladora",     categoria: "Diseño y Prototipado" },
-    { id: 8, nombre: "Stand 8: Alarma Sísmica Temprana",      categoria: "Electrónica Aplicada" }
+    { id: '1', nombre: "Stand 1: Stand de prueba 1", categoria: "Robótica y Automatización" }
   ],
-  votos: []   // { standId, hora }
+  votos: []
 };
 
 const esperar = (ms) => new Promise(r => setTimeout(r, ms));
-const VENTANA_MS = CONFIG.MINUTOS_MODIFICAR * 60 * 1000;
-
-function estadoMock() {
-  const ahora = Date.now();
-  return {
-    votos: MOCK.votos.map(v => ({
-      standId: v.standId,
-      segundosRestantes: Math.max(0, Math.round((VENTANA_MS - (ahora - v.hora)) / 1000))
-    }))
-  };
-}
-
-function validarCodigoMock(codigo) {
-  // Para probar el error de código inválido: abrir la página con ?c=INVALIDO
-  if (codigo === 'INVALIDO') {
-    throw new ApiError('Este código no es válido. Pedí ayuda en el stand de informes.', 404);
-  }
-}
 
 const apiFalsa = {
   async obtenerStands() {
@@ -103,31 +72,25 @@ const apiFalsa = {
   },
   async obtenerVotos(codigo) {
     await esperar(250);
-    validarCodigoMock(codigo);
-    return estadoMock();
+    if (codigo === 'INVALIDO') throw new ApiError('Este código no es válido.', 404);
+    return {
+      votos: MOCK.votos.map(v => ({ standId: v.standId }))
+    };
   },
   async votar(codigo, standId) {
     await esperar(350);
-    validarCodigoMock(codigo);
-    if (!MOCK.stands.some(s => s.id === standId)) throw new ApiError('Ese stand no existe.', 400);
+    if (codigo === 'INVALIDO') throw new ApiError('Este código no es válido.', 404);
     if (MOCK.votos.length >= 3) throw new ApiError('Ya usaste tus 3 votos.', 409);
     if (MOCK.votos.some(v => v.standId === standId)) throw new ApiError('Ya votaste por este stand.', 409);
-    MOCK.votos.push({ standId, hora: Date.now() });
-    return estadoMock();
+    MOCK.votos.push({ standId });
+    return {
+      votos: MOCK.votos.map(v => ({ standId: v.standId }))
+    };
   },
   async cambiar(codigo, standViejo, standNuevo) {
-    await esperar(350);
-    validarCodigoMock(codigo);
-    const voto = MOCK.votos.find(v => v.standId === standViejo);
-    if (!voto) throw new ApiError('No tenés un voto en ese stand.', 409);
-    if (Date.now() - voto.hora > VENTANA_MS) {
-      throw new ApiError('Pasaron los ' + CONFIG.MINUTOS_MODIFICAR + ' minutos: este voto ya es definitivo.', 409);
-    }
-    if (MOCK.votos.some(v => v.standId === standNuevo)) throw new ApiError('Ya votaste por ese stand.', 409);
-    voto.standId = standNuevo;   // la hora original NO se reinicia
-    return estadoMock();
+    throw new ApiError('No disponible', 400);
   }
 };
 
-// El resto de la página usa solamente `api`
+// Elige automáticamente entre la API real de Render o los datos falsos según tu config.js
 const api = CONFIG.USAR_DATOS_FALSOS ? apiFalsa : apiReal;
