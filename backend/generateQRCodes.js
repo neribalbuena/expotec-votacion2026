@@ -12,7 +12,7 @@ const QRCodeModel = require('./models/QRCode');
 //   node generateQRCodes.js 500           -> AGREGA 500 sin tocar los anteriores
 const TOTAL = parseInt(process.argv.find(a => /^\d+$/.test(a))) || 100;
 const RESET = process.argv.includes('--reset');
-const BASE_URL = process.env.FRONTEND_URL || 'http://localhost:5500/votar.html';
+const BASE_URL = 'https://expotec-votacion2026-frontend.vercel.app/votar.html';
 const CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
 function genCode() {
