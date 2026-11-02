@@ -1,4 +1,4 @@
-const API_URL = 'https://PONER-URL-DE-RENDER.onrender.com';
+const API_URL = 'https://expotec-votacion2026.onrender.com';
 const KEY = 'expotec_code';
 const STAND = window.STAND || null;
 
