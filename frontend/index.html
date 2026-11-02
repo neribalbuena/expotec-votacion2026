@@ -1,44 +1,42 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>Expotec 2026 - Votación</title>
-  <link rel="stylesheet" href="css/styles.css">
-  <link rel="stylesheet" href="css/votar.css">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Expotec 2026 - Stands</title>
+    <link rel="stylesheet" href="css/votar.css">
 </head>
 <body>
+    <div class="mobile-container" style="padding: 16px;">
+        <h2 style="color: white; text-align: center; margin-bottom: 20px;">Expotec 2026</h2>
+        
+        <div class="stands-list-container">
+            <ul class="stands-list" style="list-style: none; padding: 0;">
+                
+                <!-- Stand 1 -->
+                <li class="stand-item" onclick="location.href='stand1.html'" style="cursor: pointer; background: #1e293b; padding: 15px; margin-bottom: 12px; border-radius: 12px; display: flex; justify-content: space-between; align-items: center;">
+                    <div class="stand-info">
+                        <span class="stand-title" style="display: block; color: white; font-weight: bold; font-size: 16px;">Stand 1: Stand de prueba 1</span>
+                        <span class="stand-desc" style="display: block; color: #94a3b8; font-size: 14px; margin-top: 4px;">Descripción del stand de prueba.</span>
+                    </div>
+                    <div class="stand-action">
+                        <span class="vote-chip" style="background: #3b82f6; color: white; padding: 6px 12px; border-radius: 8px; font-size: 12px;">Ver Stand &rarr;</span>
+                    </div>
+                </li>
 
-  <div class="mobile-container">
-    <header>
-      <div class="badge-event">Expotec 2026</div>
-      <h1>Stands Participantes</h1>
-    </header>
+                <!-- Stand 2 -->
+                <li class="stand-item" onclick="location.href='stand2.html'" style="cursor: pointer; background: #1e293b; padding: 15px; margin-bottom: 12px; border-radius: 12px; display: flex; justify-content: space-between; align-items: center;">
+                    <div class="stand-info">
+                        <span class="stand-title" style="display: block; color: white; font-weight: bold; font-size: 16px;">Stand 2: Stand de prueba 2</span>
+                        <span class="stand-desc" style="display: block; color: #94a3b8; font-size: 14px; margin-top: 4px;">Descripción del stand de prueba.</span>
+                    </div>
+                    <div class="stand-action">
+                        <span class="vote-chip" style="background: #3b82f6; color: white; padding: 6px 12px; border-radius: 8px; font-size: 12px;">Ver Stand &rarr;</span>
+                    </div>
+                </li>
 
-    <main style="padding: 16px;">
-      <p class="intro-text">Seleccioná un stand para ver sus detalles o emitir tu voto:</p>
-
-      <div class="stands-list-container">
-        <ul class="stands-list">
-          <li class="stand-item" onclick="location.href='stand1.html'" style="cursor: pointer;">
-            <div class="stand-info">
-              <span class="stand-title">Stand 1: Stand de prueba 1</span>
-              <span class="stand-desc">Descripción del stand de prueba.</span>
-            </div>
-            <div class="stand-info">
-              <span class="stand-title">Stand 2: Stand de prueba 2</span>
-              <span class="stand-desc">Descripción del stand de prueba.</span>
-            </div>
-            
-
-            <div class="stand-action">
-              <span class="vote-chip">Ver Stand →</span>
-            </div>
-          </li>
-        </ul>
-      </div>
-    </main>
-  </div>
-
+            </ul>
+        </div>
+    </div>
 </body>
 </html>
