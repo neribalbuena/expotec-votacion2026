@@ -3,141 +3,36 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>Expotec - Votación</title>
+  <title>Expotec 2026 - Votación</title>
   <link rel="stylesheet" href="css/styles.css">
-
+  <link rel="stylesheet" href="css/votar.css">
 </head>
 <body>
 
   <div class="mobile-container">
-    <!-- Header compartido con título de la Expotec -->
     <header>
-      <div class="badge-event">Votación Escolar</div>
-      <h1>Expotec - Votación</h1>
+      <div class="badge-event">Expotec 2026</div>
+      <h1>Stands Participantes</h1>
     </header>
 
-    <main>
-      <!-- Aviso de error (se muestra arriba en cualquier pantalla) -->
-      <div id="error-banner" class="error-banner" role="alert"></div>
+    <main style="padding: 16px;">
+      <p class="intro-text">Seleccioná un stand para ver sus detalles o emitir tu voto:</p>
 
-      <!-- ================= CARGANDO ================= -->
-      <section id="screen-loading" class="screen active">
-        <p class="intro-text">Cargando...</p>
-      </section>
-
-      <!-- ================= ERROR BLOQUEANTE (código inválido, sin conexión al inicio) ================= -->
-      <section id="screen-error" class="screen error-screen">
-        <div style="font-size:2.4rem">⚠️</div>
-        <h3>No pudimos abrir tu votación</h3>
-        <p id="error-screen-text"></p>
-        <button class="btn-primary" onclick="location.reload()">Reintentar</button>
-      </section>
-
-      <!-- ================= PANTALLA 1: MIS VOTOS ================= -->
-      <section id="screen-my-votes" class="screen">
-        <p class="intro-text" id="votes-helper-text">
-          Tocá el recuadro para seleccionar tus proyectos favoritos:
-        </p>
-
-        <!-- Recuadro completo clickeable -->
-        <div id="votes-card" class="votes-card clickable" onclick="handleVotesCardClick()">
-          <div class="vote-row" id="row-vote-1">
-            <span class="vote-label">Voto 1</span>
-            <span class="vote-status" id="status-vote-1">
-              <span class="status-empty">Sin votar</span>
-            </span>
-          </div>
-
-          <div class="vote-row" id="row-vote-2">
-            <span class="vote-label">Voto 2</span>
-            <span class="vote-status" id="status-vote-2">
-              <span class="status-empty">Sin votar</span>
-            </span>
-          </div>
-
-          <div class="vote-row" id="row-vote-3">
-            <span class="vote-label">Voto 3</span>
-            <span class="vote-status" id="status-vote-3">
-              <span class="status-empty">Sin votar</span>
-            </span>
-          </div>
-
-          <!-- Indicador al pie del recuadro -->
-          <div class="card-footer-hint" id="card-footer-hint">
-            <span>Tocar para elegir stand</span>
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-              <polyline points="9 18 15 12 9 6"></polyline>
-            </svg>
-          </div>
-        </div>
-
-        <!-- Mensaje de agradecimiento cuando los 3 votos están completos -->
-        <div id="completed-banner" class="completed-banner">
-          <h3>¡Muchas gracias por votar! 🎉</h3>
-          <p>Has emitido tus 3 votos exitosamente. Tu participación apoya a todos los proyectos de los estudiantes de la Expotec.</p>
-        </div>
-
-        <div class="reset-link" id="reset-link" style="display:none">
-          <button type="button" onclick="resetVotes()">Reiniciar simulación de votos</button>
-        </div>
-      </section>
-
-      <!-- ================= PANTALLA 2: ELEGIR STAND ================= -->
-      <section id="screen-stand-list" class="screen">
-        <!-- Buscador en tiempo real -->
-        <div class="search-wrapper">
-          <span class="search-icon">🔍</span>
-          <input 
-            type="text" 
-            id="search-stands" 
-            class="search-input" 
-            placeholder="Buscar stand o proyecto..." 
-            autocomplete="off"
-            oninput="filterStands(this.value)"
-          >
-        </div>
-
-        <!-- Lista de stands -->
-        <div class="stands-list-container">
-          <ul class="stands-list" id="stands-ul">
-            <!-- Renderizado dinámicamente -->
-          </ul>
-          <div id="no-results" class="no-results" style="display: none;">
-            No se encontraron stands con ese nombre.
-          </div>
-        </div>
-
-        <!-- Botón Volver -->
-        <div class="action-bottom">
-          <button class="btn-secondary" onclick="navigateToScreen('screen-my-votes')">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-              <line x1="19" y1="12" x2="5" y2="12"></line>
-              <polyline points="12 19 5 12 12 5"></polyline>
-            </svg>
-            Volver a mis votos
-          </button>
-        </div>
-      </section>
-    </main>
-
-    <!-- ================= MODAL DE CONFIRMACIÓN ================= -->
-    <div id="modal-confirm" class="modal-overlay">
-      <div class="modal-sheet">
-        <div class="modal-icon">🗳️</div>
-        <div class="modal-title" id="modal-stand-name">¿Votar por este stand?</div>
-        <p class="modal-subtitle">
-          Podrás cambiarlo durante 10 minutos desde la emisión.
-        </p>
-        <div class="modal-buttons">
-          <button class="btn-primary" id="btn-confirm" onclick="confirmVote()">Confirmar</button>
-          <button class="btn-cancel" onclick="closeModal()">Cancelar</button>
-        </div>
+      <div class="stands-list-container">
+        <ul class="stands-list">
+          <li class="stand-item" onclick="location.href='stand1.html'" style="cursor: pointer;">
+            <div class="stand-info">
+              <span class="stand-title">Stand 1: Stand de prueba 1</span>
+              <span class="stand-desc">Descripción del stand de prueba.</span>
+            </div>
+            <div class="stand-action">
+              <span class="vote-chip">Ver Stand →</span>
+            </div>
+          </li>
+        </ul>
       </div>
-    </div>
+    </main>
   </div>
 
-  <script src="js/config.js"></script>
-  <script src="js/api.js"></script>
-  <script src="js/app.js"></script>
 </body>
 </html>

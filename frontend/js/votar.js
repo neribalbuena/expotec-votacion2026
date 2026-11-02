@@ -4,11 +4,29 @@ const STAND = window.STAND || null;
 
 const app = document.getElementById('app');
 const params = new URLSearchParams(location.search);
-const urlCode = (params.get('code') || '').trim().toUpperCase();
+const urlCode = (params.get('code') || params.get('c') || '').trim().toUpperCase();
 
-function load() { try { return localStorage.getItem(KEY) || ''; } catch (e) { return ''; } }
-function save(c) { try { localStorage.setItem(KEY, c); } catch (e) {} }
-function clearCode() { try { localStorage.removeItem(KEY); } catch (e) {} }
+function load() { 
+  try { 
+    return localStorage.getItem(KEY) || localStorage.getItem('code') || ''; 
+  } catch (e) { 
+    return ''; 
+  } 
+}
+
+function save(c) { 
+  try { 
+    localStorage.setItem(KEY, c); 
+    localStorage.setItem('code', c); 
+  } catch (e) {} 
+}
+
+function clearCode() { 
+  try { 
+    localStorage.removeItem(KEY); 
+    localStorage.removeItem('code'); 
+  } catch (e) {} 
+}
 
 let code = urlCode || load();
 let state = null;
@@ -16,6 +34,7 @@ let state = null;
 if (urlCode) {
   save(urlCode);
   params.delete('code');
+  params.delete('c');
   const qs = params.toString();
   history.replaceState(null, '', location.pathname + (qs ? '?' + qs : ''));
 }
@@ -26,6 +45,7 @@ function el(tag, text, cls) {
   if (cls) e.className = cls;
   return e;
 }
+
 function show(...nodes) { app.replaceChildren(...nodes); }
 
 async function api(path, opts) {
@@ -49,16 +69,20 @@ function askCode(message) {
 
 async function start() {
   if (!code) return askCode();
-  show(el('p', 'Cargando... (la primera vez puede tardar hasta 1 minuto)'));
+  show(el('p', 'Cargando votos...'));
   try {
     const { status, data } = await api('/api/status/' + encodeURIComponent(code));
-    if (status !== 200 || !data.valid) { clearCode(); code = ''; return askCode('Código inválido'); }
+    if (status !== 200 || !data.valid) { 
+      clearCode(); 
+      code = ''; 
+      return askCode('Código inválido o expirado.'); 
+    }
     state = data;
     render();
   } catch (e) {
     const btn = el('button', 'Reintentar');
     btn.onclick = start;
-    show(el('p', 'No se pudo conectar. Probá de nuevo.', 'err'), btn);
+    show(el('p', 'No se pudo conectar con el servidor. Probá de nuevo.', 'err'), btn);
   }
 }
 
@@ -71,7 +95,8 @@ function render(message, ok) {
   } else {
     nodes.push(el('h1', 'Expotec 2026'));
   }
-  nodes.push(el('div', n === 1 ? 'Tenés 1 voto' : 'Tenés ' + n + ' votos', 'credits'));
+  
+  nodes.push(el('div', n === 1 ? 'Tenés 1 voto disponible' : 'Tenés ' + n + ' votos disponibles', 'credits'));
 
   if (!STAND) {
     nodes.push(el('p', 'Escaneá el QR de un stand para votarlo.', 'muted'));
@@ -79,7 +104,7 @@ function render(message, ok) {
       nodes.push(el('p', 'Stands votados: ' + state.votedStands.length, 'muted'));
   } else {
     const already = state.votedStands.includes(STAND.id);
-    const btn = el('button', already ? 'Ya votaste este stand' : n === 0 ? 'Sin votos' : 'Votar por este stand');
+    const btn = el('button', already ? '✓ Ya votaste este stand' : n === 0 ? 'Sin votos disponibles' : 'Votar por este stand');
     btn.disabled = already || n === 0;
     btn.onclick = () => vote(btn);
     nodes.push(btn);
@@ -99,11 +124,11 @@ async function vote(btn) {
     if (data.ok) {
       state.credits = data.credits;
       state.votedStands.push(STAND.id);
-      render('¡Voto registrado! Gracias.', true);
+      render('¡Voto registrado con éxito!', true);
     } else {
       const s = await api('/api/status/' + encodeURIComponent(code));
       if (s.data.valid) state = s.data;
-      render(data.message || 'No se pudo votar', false);
+      render(data.message || 'No se pudo registrar el voto', false);
     }
   } catch (e) {
     render('Error de conexión, probá de nuevo', false);
