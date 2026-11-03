@@ -1,89 +1,226 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Panel de Administración - Expotec 2026</title>
-    <link rel="stylesheet" href="css/admin.css">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Panel de Administración - Expotec 2026</title>
+  <link rel="stylesheet" href="css/admin.css">
 </head>
 <body>
-    <!-- Capa de Login (Contraseña) -->
-    <div id="login-modal" style="position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.85); display: flex; justify-content: center; align-items: center; z-index: 1000;">
-        <div style="background: #1e293b; padding: 24px; border-radius: 12px; width: 320px; text-align: center; box-shadow: 0 4px 20px rgba(0,0,0,0.5);">
-            <h3 style="color: white; margin-bottom: 16px;">Panel Admin - Expotec</h3>
-            <input type="text" id="user" placeholder="Usuario" style="width: 100%; padding: 10px; margin-bottom: 12px; border-radius: 6px; border: 1px solid #475569; background: #0f172a; color: white; box-sizing: border-box;">
-            <input type="password" id="pass" placeholder="Contraseña" style="width: 100%; padding: 10px; margin-bottom: 16px; border-radius: 6px; border: 1px solid #475569; background: #0f172a; color: white; box-sizing: border-box;">
-            <button onclick="verificarLogin()" style="width: 100%; padding: 10px; background: #3b82f6; color: white; border: none; border-radius: 6px; font-weight: bold; cursor: pointer;">Ingresar</button>
-            <p id="error-msg" style="color: #ef4444; font-size: 12px; margin-top: 10px; display: none;">Usuario o contraseña incorrectos</p>
-        </div>
+  <div id="login-modal" class="login-overlay">
+    <div class="login-box">
+      <h3>Panel Admin - Expotec</h3>
+      <input type="password" id="clave" placeholder="Clave de administrador">
+      <button class="btn" id="btn-login">Ingresar</button>
+      <p id="error-msg" class="error-msg"></p>
+    </div>
+  </div>
+
+  <header>
+    <h1 class="titu">Panel de Administración - Expotec 2026</h1>
+  </header>
+
+  <main class="panel" id="panel" hidden>
+    <div class="resumen" id="resumen"></div>
+
+    <div class="barra-botones">
+      <button class="btn activo" data-vista="ganadores">Ganadores por categoría</button>
+      <button class="btn" data-vista="top3">Top 3 general</button>
+      <button class="btn" data-vista="todos">Todos los stands</button>
+      <button class="btn secundario" id="btn-actualizar">Actualizar</button>
     </div>
 
-    <!-- Contenido Principal del Panel -->
-    <header>
-        <h1 class="titu">Panel de Administración - Expotec 2026</h1>
-    </header>
-
-    <div style="text-align: center; margin: 20px;">
-        <button onclick="ordenarMayorAMenor()" style="padding: 10px 20px; background: #3b82f6; color: white; border: none; border-radius: 8px; font-weight: bold; cursor: pointer; box-shadow: 0 2px 6px rgba(0,0,0,0.2);">Ordenar de Mayor a Menor Votos</button>
+    <div class="filtros" id="filtros" hidden>
+      <select id="f-ciclo">
+        <option value="">Todos los ciclos</option>
+        <option value="basico">Ciclo básico</option>
+        <option value="superior">Ciclo superior</option>
+      </select>
+      <select id="f-esp">
+        <option value="">Todas las especialidades</option>
+        <option value="programacion">Programación</option>
+        <option value="quimica">Química</option>
+        <option value="electromecanica">Electromecánica</option>
+      </select>
+      <input type="text" id="f-texto" placeholder="Buscar stand o curso...">
     </div>
 
-    <div class="lista" id="stats-container">
-        <!-- Las tarjetas se cargan dinámicamente acá -->
-    </div>
+    <div id="contenido"></div>
+    <p class="actualizado" id="actualizado"></p>
+  </main>
 
-    <!-- Archivo de configuración que define API_URL -->
-    <script src="js/config.js"></script>
-    <script>
-        function verificarLogin() {
-            const u = document.getElementById('user').value;
-            const p = document.getElementById('pass').value;
-            if(u === 'admin' && p === '1234') {
-                document.getElementById('login-modal').style.display = 'none';
-                cargarEstadisticas();
-            } else {
-                document.getElementById('error-msg').style.display = 'block';
-            }
+  <script>
+    const API = 'https://expotec-votacion2026.onrender.com';
+    const ESP = { programacion: 'Programación', quimica: 'Química', electromecanica: 'Electromecánica' };
+    let clave = '';
+    let datos = null;
+    let vista = 'ganadores';
+    let timer = null;
+
+    function el(tag, text, cls) {
+      const e = document.createElement(tag);
+      if (text !== undefined) e.textContent = text;
+      if (cls) e.className = cls;
+      return e;
+    }
+    function guardarClave(c) { try { sessionStorage.setItem('expotec_admin', c); } catch (e) {} }
+    function leerClave() { try { return sessionStorage.getItem('expotec_admin') || ''; } catch (e) { return ''; } }
+    function borrarClave() { try { sessionStorage.removeItem('expotec_admin'); } catch (e) {} }
+
+    async function pedirDatos() {
+      const r = await fetch(API + '/api/admin/resultados', { headers: { 'x-admin-key': clave } });
+      if (r.status === 401) throw new Error('CLAVE');
+      if (!r.ok) throw new Error('SERVIDOR');
+      return r.json();
+    }
+
+    async function ingresar(claveGuardada) {
+      clave = claveGuardada || document.getElementById('clave').value.trim();
+      const msg = document.getElementById('error-msg');
+      const btn = document.getElementById('btn-login');
+      msg.textContent = '';
+      if (!clave) { msg.textContent = 'Escribí la clave'; return; }
+      btn.disabled = true;
+      btn.textContent = 'Ingresando...';
+      try {
+        datos = await pedirDatos();
+        guardarClave(clave);
+        document.getElementById('login-modal').hidden = true;
+        document.getElementById('panel').hidden = false;
+        render();
+        clearInterval(timer);
+        timer = setInterval(actualizar, 30000);
+      } catch (e) {
+        clave = '';
+        borrarClave();
+        msg.textContent = e.message === 'CLAVE'
+          ? 'Clave incorrecta'
+          : 'No se pudo conectar con el servidor. Si recién se abre, esperá un minuto y reintentá.';
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Ingresar';
+      }
+    }
+
+    async function actualizar() {
+      try {
+        datos = await pedirDatos();
+        render();
+      } catch (e) {
+        if (e.message === 'CLAVE') { borrarClave(); location.reload(); return; }
+        document.getElementById('actualizado').textContent = 'No se pudo actualizar. Se reintenta solo.';
+      }
+    }
+
+    function detalle(s) {
+      const esp = s.especialidad ? (ESP[s.especialidad] || s.especialidad) : 'Ciclo básico';
+      return [s.curso, esp].filter(Boolean).join(' · ');
+    }
+    function porcentaje(v) {
+      const total = datos.totales.votosEmitidos;
+      return total ? (v / total * 100).toFixed(1) : '0.0';
+    }
+
+    function tarjetaStand(s, puesto, maxVotos) {
+      const t = el('div', undefined, 'tarjeta');
+      t.appendChild(el('h3', (puesto ? puesto + '° ' : '') + s.nombre));
+      t.appendChild(el('p', detalle(s), 'detalle'));
+      const v = el('p', undefined, 'dato');
+      v.append('Votos: ', el('strong', String(s.votos)));
+      t.appendChild(v);
+      const p = el('p', undefined, 'dato');
+      p.append('Porcentaje: ', el('strong', porcentaje(s.votos) + '%'));
+      t.appendChild(p);
+      const barra = el('div', undefined, 'barra');
+      const relleno = el('span');
+      relleno.style.width = (maxVotos ? (s.votos / maxVotos * 100) : 0) + '%';
+      barra.appendChild(relleno);
+      t.appendChild(barra);
+      return t;
+    }
+
+    function bloqueGanadores(titulo, g) {
+      const bloque = el('section', undefined, 'bloque');
+      bloque.appendChild(el('h2', titulo));
+      const conVotos = g.ganadores.filter(s => s.votos > 0);
+      if (!g.ganadores.length) {
+        bloque.appendChild(el('p', 'No hay stands cargados en esta categoría.', 'vacio'));
+        return bloque;
+      }
+      if (!conVotos.length) {
+        bloque.appendChild(el('p', 'Todavía no hay votos en esta categoría.', 'vacio'));
+        return bloque;
+      }
+      if (g.empate) bloque.appendChild(el('p', '⚠ Hay empate en el último puesto.', 'empate'));
+      const lista = el('div', undefined, 'lista');
+      const max = conVotos[0].votos;
+      conVotos.forEach((s, i) => lista.appendChild(tarjetaStand(s, i + 1, max)));
+      bloque.appendChild(lista);
+      return bloque;
+    }
+
+    function render() {
+      const t = datos.totales;
+      const resumen = document.getElementById('resumen');
+      resumen.textContent = '';
+      [['Códigos', t.codigos], ['Códigos usados', t.codigosUsados], ['Votos emitidos', t.votosEmitidos]].forEach(([nombre, valor]) => {
+        const caja = el('div', undefined, 'caja');
+        caja.appendChild(el('strong', String(valor)));
+        caja.appendChild(el('span', nombre));
+        resumen.appendChild(caja);
+      });
+
+      document.querySelectorAll('[data-vista]').forEach(b => {
+        b.classList.toggle('activo', b.dataset.vista === vista);
+      });
+      document.getElementById('filtros').hidden = vista !== 'todos';
+
+      const cont = document.getElementById('contenido');
+      cont.textContent = '';
+      const g = datos.ganadores;
+
+      if (vista === 'ganadores') {
+        cont.appendChild(bloqueGanadores('Programación (ciclo superior)', g.programacion));
+        cont.appendChild(bloqueGanadores('Química (ciclo superior)', g.quimica));
+        cont.appendChild(bloqueGanadores('Electromecánica (ciclo superior)', g.electromecanica));
+        cont.appendChild(bloqueGanadores('Ciclo básico (3 ganadores)', g.basico));
+      } else if (vista === 'top3') {
+        cont.appendChild(bloqueGanadores('Los 3 más votados (sin importar ciclo ni especialidad)', g.general));
+      } else {
+        const ciclo = document.getElementById('f-ciclo').value;
+        const esp = document.getElementById('f-esp').value;
+        const texto = document.getElementById('f-texto').value.toLowerCase().trim();
+        const lista = datos.stands.filter(s =>
+          (!ciclo || s.ciclo === ciclo) &&
+          (!esp || s.especialidad === esp) &&
+          (!texto || (s.nombre + ' ' + s.curso).toLowerCase().includes(texto))
+        );
+        const max = datos.stands.length ? datos.stands[0].votos : 0;
+        if (!datos.stands.length) {
+          cont.appendChild(el('p', 'No hay stands cargados. Corré seedStands.js.', 'vacio'));
+        } else if (!lista.length) {
+          cont.appendChild(el('p', 'Ningún stand coincide con esos filtros.', 'vacio'));
+        } else {
+          const grid = el('div', undefined, 'lista');
+          lista.forEach(s => grid.appendChild(tarjetaStand(s, 0, max)));
+          cont.appendChild(grid);
         }
+      }
+      document.getElementById('actualizado').textContent = 'Actualizado: ' + new Date().toLocaleTimeString('es-AR');
+    }
 
-        let standsData = [];
+    document.getElementById('btn-login').addEventListener('click', () => ingresar());
+    document.getElementById('clave').addEventListener('keydown', e => { if (e.key === 'Enter') ingresar(); });
+    document.getElementById('btn-actualizar').addEventListener('click', actualizar);
+    document.querySelectorAll('[data-vista]').forEach(b => {
+      b.addEventListener('click', () => { vista = b.dataset.vista; render(); });
+    });
+    ['f-ciclo', 'f-esp', 'f-texto'].forEach(id => {
+      document.getElementById(id).addEventListener('input', render);
+    });
 
-        async function cargarEstadisticas() {
-            try {
-                const res = await fetch(`${API_URL}/api/stats`);
-                const data = await res.json();
-                standsData = data;
-                renderStands(standsData);
-            } catch (err) {
-                console.error('Error al cargar estadísticas:', err);
-                alert('No se pudo conectar con el servidor.');
-            }
-        }
-
-        function renderStands(data) {
-            const container = document.getElementById('stats-container');
-            container.innerHTML = '';
-            
-            if(data.length === 0) {
-                container.innerHTML = '<p style="color: white; text-align: center;">No hay votos registrados todavía.</p>';
-                return;
-            }
-
-            data.forEach(stand => {
-                const tarjeta = document.createElement('div');
-                tarjeta.className = 'tarjeta';
-                tarjeta.innerHTML = `
-                    <h3 style="color: #1e293b; margin-bottom: 8px; font-size: 18px;">Stand ${stand.standId}</h3>
-                    <p style="color: #475569; font-size: 15px; margin: 4px 0;">Votos totales: <strong>${stand.totalVotes}</strong></p>
-                    <p style="color: #475569; font-size: 15px; margin: 4px 0;">Porcentaje: <strong>${stand.percentage}%</strong></p>
-                `;
-                container.appendChild(tarjeta);
-            });
-        }
-
-        function ordenarMayorAMenor() {
-            standsData.sort((a, b) => b.totalVotes - a.totalVotes);
-            renderStands(standsData);
-        }
-    </script>
+    const guardada = leerClave();
+    if (guardada) ingresar(guardada);
+  </script>
 </body>
 </html>
