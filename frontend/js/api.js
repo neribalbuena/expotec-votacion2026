@@ -1,5 +1,5 @@
 /* =====================================================================
-   CAPA DE DATOS (Adaptada a tu backend real de Render / MongoDB)
+   CAPA DE DATOS 
    ===================================================================== */
 class ApiError extends Error {
   constructor(mensaje, estado) {
