@@ -36,12 +36,12 @@ function genCode() {
   const list = [...set];
   await QRCodeModel.insertMany(list.map(code => ({ code })));
 
-  const file = `qrs-3002-${Date.now()}.pdf`;
+  const file = `qrs-3000-${Date.now()}.pdf`;
   const doc = new PDFDocument({ size: 'A4', margin: 0 });
   const out = fs.createWriteStream(file);
   doc.pipe(out);
 
-  const cols = 5, rows = 7, perPage = 24;
+  const cols = 5, rows = 7, perPage = 35;
   const mx = 25, my = 25, qs = 75;
   const cw = (595.28 - 2 * mx) / cols;
   const ch = (841.89 - 2 * my) / rows;
