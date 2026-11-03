@@ -5,6 +5,8 @@ const mongoose = require('mongoose');
 const cors = require('cors');
 const QRCode = require('./models/QRCode');
 
+const Stand = require('./models/Stand');
+
 const app = express();
 app.use(cors());
 app.use(express.json());
@@ -70,6 +72,68 @@ app.get('/api/results', async (req, res) => {
   ]);
   res.json(r);
 });
+//====   =====//
+// ===== NUEVO: stands y panel de admin =====
+function soloAdmin(req, res, next) {
+  const clave = req.get('x-admin-key');
+  if (!process.env.ADMIN_KEY || clave !== process.env.ADMIN_KEY) {
+    return res.status(401).json({ message: 'No autorizado' });
+  }
+  next();
+}
+
+app.get('/api/stands', async (req, res) => {
+  const lista = await Stand.find().sort({ ciclo: 1, especialidad: 1, curso: 1, nombre: 1 }).lean();
+  res.json(lista.map(s => ({
+    id: s.standId, nombre: s.nombre, curso: s.curso || '',
+    ciclo: s.ciclo, especialidad: s.especialidad || null
+  })));
+});
+
+function top(lista, n) {
+  const ord = [...lista].sort((a, b) => b.votos - a.votos || a.nombre.localeCompare(b.nombre));
+  const empate = !!(ord[n - 1] && ord[n] && ord[n - 1].votos === ord[n].votos);
+  return { ganadores: ord.slice(0, n), empate };
+}
+
+app.get('/api/admin/resultados', soloAdmin, async (req, res) => {
+  const [stands, conteo, tot] = await Promise.all([
+    Stand.find().lean(),
+    QRCode.aggregate([
+      { $unwind: '$votes' },
+      { $group: { _id: '$votes.standId', votos: { $sum: 1 } } }
+    ]),
+    QRCode.aggregate([{ $group: {
+      _id: null,
+      codigos: { $sum: 1 },
+      votosEmitidos: { $sum: { $size: { $ifNull: ['$votes', []] } } },
+      codigosUsados: { $sum: { $cond: [{ $gt: [{ $size: { $ifNull: ['$votes', []] } }, 0] }, 1, 0] } }
+    } }])
+  ]);
+
+  const mapa = new Map(conteo.map(c => [c._id, c.votos]));
+  const lista = stands.map(s => ({
+    id: s.standId, nombre: s.nombre, curso: s.curso || '',
+    ciclo: s.ciclo, especialidad: s.especialidad || null,
+    votos: mapa.get(s.standId) || 0
+  })).sort((a, b) => b.votos - a.votos || a.nombre.localeCompare(b.nombre));
+
+  const sup = (esp) => lista.filter(s => s.ciclo === 'superior' && s.especialidad === esp);
+  res.json({
+    totales: tot[0] || { codigos: 0, votosEmitidos: 0, codigosUsados: 0 },
+    stands: lista,
+    ganadores: {
+      programacion: top(sup('programacion'), 1),
+      quimica: top(sup('quimica'), 1),
+      electromecanica: top(sup('electromecanica'), 1),
+      basico: top(lista.filter(s => s.ciclo === 'basico'), 3),
+      general: top(lista, 3)
+    }
+  });
+});
+// ===== FIN DE LO NUEVO =====
+
+//====   =====//
 
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, () => console.log('Backend en http://localhost:' + PORT));

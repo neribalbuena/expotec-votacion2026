@@ -1,0 +1,25 @@
+require('dns').setServers(['8.8.8.8', '8.8.4.4']);
+require('dotenv').config();
+const mongoose = require('mongoose');
+const Stand = require('./models/Stand');
+
+// EDITAR ESTA LISTA.
+// ciclo: 'basico' o 'superior'
+// especialidad (solo superior): 'programacion', 'quimica' o 'electromecanica'
+const STANDS = [
+  { standId: '1', nombre: 'Stand de prueba 1', curso: '4to 1ra', ciclo: 'superior', especialidad: 'programacion' },
+  { standId: '2', nombre: 'Stand de prueba 2', curso: '2do 3ra', ciclo: 'basico' }
+];
+
+(async () => {
+  await mongoose.connect(process.env.MONGO_URI);
+  for (const s of STANDS) {
+    await Stand.updateOne(
+      { standId: s.standId },
+      { $set: { ...s, especialidad: s.especialidad || null } },
+      { upsert: true }
+    );
+  }
+  console.log(`✅ ${STANDS.length} stands guardados/actualizados`);
+  await mongoose.disconnect();
+})().catch(e => { console.error('❌', e.message); process.exit(1); });
