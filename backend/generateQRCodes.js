@@ -10,7 +10,7 @@ const QRCodeModel = require('./models/QRCode');
 // Uso:
 //   node generateQRCodes.js 100 --reset   -> borra todo y crea 100 nuevos
 //   node generateQRCodes.js 500           -> AGREGA 500 sin tocar los anteriores
-const TOTAL = parseInt(process.argv.find(a => /^\d+$/.test(a))) || 100;
+const TOTAL = parseInt(process.argv.find(a => /^\d+$/.test(a))) || 3002;
 const RESET = process.argv.includes('--reset');
 const BASE_URL = 'https://expotec-votacion2026-frontend.vercel.app/votar.html';
 const CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -36,14 +36,15 @@ function genCode() {
   const list = [...set];
   await QRCodeModel.insertMany(list.map(code => ({ code })));
 
-  const file = `qrs-${Date.now()}.pdf`;
+  const file = `qrs-3002-${Date.now()}.pdf`;
   const doc = new PDFDocument({ size: 'A4', margin: 0 });
   const out = fs.createWriteStream(file);
   doc.pipe(out);
 
-  const cols = 3, perPage = 24, mx = 20, my = 20, qs = 72;
+  const cols = 5, rows = 7, perPage = 24;
+  const mx = 25, my = 25, qs = 75;
   const cw = (595.28 - 2 * mx) / cols;
-  const ch = (841.89 - 2 * my) / 8;
+  const ch = (841.89 - 2 * my) / rows;
 
   for (let i = 0; i < list.length; i++) {
     if (i > 0 && i % perPage === 0) doc.addPage();

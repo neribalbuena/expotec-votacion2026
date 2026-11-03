@@ -9,7 +9,7 @@ const Stand = require('./models/Stand');
 const STANDS = [
   { standId: '1', nombre: 'Stand de prueba 1', curso: '4to 1ra', ciclo: 'superior', especialidad: 'programacion' },
   { standId: '2', nombre: 'Stand de prueba 2', curso: '2do 3ra', ciclo: 'basico' },
-  { standId: '3', nombre: 'Stand de prueba 3', curso: '7mo 5ta', cuclo: 'superior', especialidad: 'programacion'}
+  { standId: '3', nombre: 'Stand de prueba 3', curso: '7mo 5ta', ciclo: 'superior', especialidad: 'programacion'}
 ];
 
 (async () => {
@@ -21,6 +21,6 @@ const STANDS = [
       { upsert: true }
     );
   }
-  console.log(`✅ ${STANDS.length} stands guardados/actualizados`);
+  console.log(` ${STANDS.length} stands guardados/actualizados`);
   await mongoose.disconnect();
 })().catch(e => { console.error('❌', e.message); process.exit(1); });
