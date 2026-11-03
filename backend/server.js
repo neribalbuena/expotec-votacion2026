@@ -20,8 +20,8 @@ const Visitor = mongoose.model('Visitor', visitorSchema);
 
 // Conectar
 mongoose.connect(process.env.MONGO_URI)
-  .then(() => console.log('✅ Mongo conectado'))
-  .catch(err => console.log('❌ Error Mongo:', err.message));
+  .then(() => console.log(' Mongo conectado UwU'))
+  .catch(err => console.log(' Ohno Error Mongo:', err.message));
 
 app.post('/api/visit', async (req, res) => {
   try {
