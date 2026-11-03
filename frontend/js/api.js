@@ -28,7 +28,7 @@ async function llamarApi(ruta, opciones = {}) {
 
 const apiReal = {
   async obtenerStands() {
-    // Como por ahora tenés el stand de prueba, devolvemos la lista oficial para el frontend
+    // Como por ahora tenemos ell stand de prueba, devolvemos la lista oficial para el frontend
     return [
       { id: '1', nombre: "Stand 1: Stand de prueba 1", categoria: "Robótica y Automatización" }
     ];
