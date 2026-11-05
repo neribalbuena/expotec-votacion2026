@@ -56,7 +56,7 @@ async function api(path, opts) {
 
 function askCode(message) {
   const input = el('input');
-  input.placeholder = 'EXPOTEC-XXXXXX';
+  input.placeholder = 'XXXXXXX-XXXXXX';
   const btn = el('button', 'Entrar');
   btn.onclick = () => {
     const c = input.value.trim().toUpperCase();
