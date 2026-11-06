@@ -13,7 +13,8 @@ const STANDS = [
   { standId: '4', nombre: 'Stand de prueba 4', curso: '3ro 5ta', ciclo: 'basico'},
   { standId: '5', nombre: 'Stand de prueba 5', curso: '5to 1ra', ciclo: 'superior', especialidad: 'quimica'},
   { standId: '6', nombre: 'Stand de prueba 6', curso: '6to 2da', ciclo: 'superior', especialidad: 'electromecanica'},
-  { standId: '7', nombre: 'Stand de prueba 7', curso: '7mo 1ra', ciclo: 'superior', especialidad: 'quimica'}
+  { standId: '7', nombre: 'Stand de prueba 7', curso: '7mo 1ra', ciclo: 'superior', especialidad: 'quimica'},
+  { standId: '8', nombre: 'Stand de prueba 8', curso: '3ro 4ta', ciclo: 'basico'}
 ];
 
 (async () => {
