@@ -2,8 +2,8 @@ const QRCode = require('qrcode');
 const fs = require('fs');
 
 // ====aca cambiamos segun lo que necesitemos ====
-const DESDE = 1;
-const HASTA = 70;
+const DESDE = 71;
+const HASTA = 90;
 const ANCHO_TARJETA = 160; // Mas chico = más por hoja. 160 = muchos, 320 = 4 por hoja, 500 = 1 gigante por hoja re lol
 // ====================================
 
@@ -37,8 +37,8 @@ async function generar() {
   <body>${tarjetas}</body>
   </html>`;
 
-  fs.writeFileSync('qr-stands-para-imprimir.html', html);
-  console.log('Listo! Abrí qr-stands-para-imprimir.html');
+  fs.writeFileSync('qr-stands-71-90-para-imprimir.html', html);
+  console.log('Listo! Abrí qr-stands-71-90-para-imprimir.html');
 }
 
 generar();

@@ -76,7 +76,27 @@ const STANDS = [
   { standId: '67', nombre: 'Stand de prueba 67', curso: '2do 2da', ciclo: 'basico'},
   { standId: '68', nombre: 'Stand de prueba 68', curso: '2do 3ra', ciclo: 'basico'},
   { standId: '69', nombre: 'Stand de prueba 69', curso: '2do 4ta', ciclo: 'basico'},
-  { standId: '70', nombre: 'Stand de prueba 70', curso: '2do 6ta', ciclo: 'basico'}
+  { standId: '70', nombre: 'Stand de prueba 70', curso: '2do 6ta', ciclo: 'basico'},
+  { standId: '71', nombre: 'Stand de prueba 71', curso: '5to 4ta', ciclo: 'superior', especialidad: 'electromecanica'},
+  { standId: '72', nombre: 'Stand de prueba 72', curso: '5to 5ta', ciclo: 'superior', especialidad: 'programacion'},
+  { standId: '73', nombre: 'Stand de prueba 73', curso: '6to 1ra', ciclo: 'superior', especialidad: 'quimica'},
+  { standId: '74', nombre: 'Stand de prueba 74', curso: '6to 2da', ciclo: 'superior', especialidad: 'electromecanica'},
+  { standId: '75', nombre: 'Stand de prueba 75', curso: '6to 3ra', ciclo: 'superior', especialidad: 'electromecanica'},
+  { standId: '76', nombre: 'Stand de prueba 76', curso: '6to 4ta', ciclo: 'superior', especialidad: 'quimica'},
+  { standId: '77', nombre: 'Stand de prueba 77', curso: '6to 5ta', ciclo: 'superior', especialidad: 'programacion'},
+  { standId: '78', nombre: 'Stand de prueba 78', curso: '7mo 1ra', ciclo: 'superior', especialidad: 'quimica'},
+  { standId: '79', nombre: 'Stand de prueba 79', curso: '3ro 4ta', ciclo: 'basico'},
+  { standId: '80', nombre: 'Stand de prueba 80', curso: '1ro 1ra', ciclo: 'basico'},
+  { standId: '81', nombre: 'Stand de prueba 81', curso: '1ro 2ra', ciclo: 'basico'},
+  { standId: '82', nombre: 'Stand de prueba 82', curso: '1ro 3ra', ciclo: 'basico'},
+  { standId: '83', nombre: 'Stand de prueba 83', curso: '1ro 4ta', ciclo: 'basico'},
+  { standId: '84', nombre: 'Stand de prueba 84', curso: '1ro 5ta', ciclo: 'basico'},
+  { standId: '85', nombre: 'Stand de prueba 85', curso: '1ro 6ta', ciclo: 'basico'},
+  { standId: '86', nombre: 'Stand de prueba 86', curso: '2do 1ra', ciclo: 'basico'},
+  { standId: '87', nombre: 'Stand de prueba 87', curso: '2do 2da', ciclo: 'basico'},
+  { standId: '88', nombre: 'Stand de prueba 88', curso: '2do 3ra', ciclo: 'basico'},
+  { standId: '89', nombre: 'Stand de prueba 89', curso: '2do 4ta', ciclo: 'basico'},
+  { standId: '90', nombre: 'Stand de prueba 90', curso: '2do 6ta', ciclo: 'basico'}
 
 
 ];
