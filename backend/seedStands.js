@@ -7,8 +7,8 @@ const Stand = require('./models/Stand');
 // ciclo: 'basico' o 'superior'
 // especialidad (solo superior): 'programacion', 'quimica' o 'electromecanica'
 const STANDS = [
-  { standId: '1', nombre: 'Termotanques solares', curso: '7mo 2da, 7mo 3ra', ciclo: 'superior', especialidad: 'electromecanica' },
-  { standId: '2', nombre: 'Stand de prueba 2', curso: '2do 3ra', ciclo: 'basico' },
+  { standId: '1', nombre: 'Stand 1 : Termotanques solares', curso: '7mo 2da, 7mo 3ra', ciclo: 'superior', especialidad: 'electromecanica' },
+  { standId: '2', nombre: 'Stand 2 : Sistemas fotovolcaico de luces de emergencia', curso: '7mo 2da, 7mo 3ra', ciclo: 'superior', especialidad: 'electromecanica' },
   { standId: '3', nombre: 'Stand de prueba 3', curso: '7mo 5ta', ciclo: 'superior', especialidad: 'programacion'},
   { standId: '4', nombre: 'Stand de prueba 4', curso: '3ro 5ta', ciclo: 'basico'},
   { standId: '5', nombre: 'Stand de prueba 5', curso: '5to 1ra', ciclo: 'superior', especialidad: 'quimica'},
