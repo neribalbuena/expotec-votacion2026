@@ -63,7 +63,7 @@ function askCode(message) {
     if (c) { code = c; save(c); start(); }
   };
   show(el('h1', 'Expotec 2026'),
-       el('p', 'Escaneá el QR personal que te dieron, o escribí tu código:', 'muted'),
+       el('p', 'Escaneá el QR personal que te dieron, o escribí tu código, respetando cada letra, cada numero y cada signo tal cual está en el papel físico:', 'muted'),
        input, btn, el('div', message || '', 'msg err'));
 }
 
