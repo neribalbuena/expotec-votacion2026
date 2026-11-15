@@ -90,6 +90,9 @@ function render(message, ok) {
   const n = state.credits;
   const nodes = [];
   if (STAND) {
+    const back = el('a', '← Volver a todos los stands', 'btn-volver');
+    back.href = 'index.html';
+    nodes.push(back);
     nodes.push(el('h1', STAND.name));
     if (STAND.description) nodes.push(el('p', STAND.description, 'desc'));
   } else {
