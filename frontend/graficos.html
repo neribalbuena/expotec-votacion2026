@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Gráficos - Expotec 2026</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<style>
+body{font-family:system-ui,sans-serif;margin:0;background:#f4f4f4;color:#111}
+header{background:#111;color:#fff;padding:14px 18px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px}
+main{max-width:1200px;margin:auto;padding:16px}
+.card{background:#fff;border-radius:12px;padding:16px;margin-bottom:16px;box-shadow:0 2px 8px rgba(0,0,0,.06)}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+input,select,button{padding:10px 12px;border-radius:8px;border:1px solid #ddd;font-size:15px}
+button{background:#111;color:#fff;border:0;cursor:pointer}
+button.sec{background:#eee;color:#111}
+button.activo{background:#2563eb}
+.pill{display:inline-block;padding:6px 10px;border-radius:999px;background:#eee;font-size:13px}
+.pill.abierta{background:#dcfce7}
+.pill.cerrada{background:#fee2e2}
+.kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.kpis b{font-size:28px;display:block}
+canvas{width:100%!important;max-height:420px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{padding:8px;border-bottom:1px solid #eee;text-align:left}
+#login{max-width:360px;margin:60px auto;background:#fff;padding:20px;border-radius:12px}
+#login input{width:100%;box-sizing:border-box;margin-bottom:10px}
+#login button{width:100%}
+label{font-size:14px;display:inline-flex;gap:6px;align-items:center;background:#f8f8f8;padding:6px 10px;border-radius:999px;margin:3px}
+@media(max-width:700px){.kpis{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div id="login">
+  <h3>Panel Gráficos - Expotec</h3>
+  <input type="password" id="clave" placeholder="Clave de administrador">
+  <button id="btn-login">Ingresar</button>
+  <p id="error-msg" style="color:red"></p>
+</div>
+
+<div id="panel" hidden>
+<header>
+  <b>Gráficos - Expotec 2026</b>
+  <span id="estado-sesion" class="pill">Cargando...</span>
+</header>
+<main>
+  <div class="card">
+    <h3 style="margin-top:0">Sesiones</h3>
+    <p style="color:#666;font-size:14px">El tiempo empieza cuando abrís la sesión. Si votan sin sesión abierta, el voto va a la última sesión que se abrió.</p>
+    <div class="row">
+      <input id="nombre-sesion" placeholder="Ej: Dia 1" style="flex:1;min-width:160px">
+      <button id="btn-abrir">ABRIR SESIÓN</button>
+      <button id="btn-cerrar" class="sec">CERRAR SESIÓN</button>
+      <button id="btn-actualizar" class="sec">Actualizar</button>
+    </div>
+    <div id="lista-sesiones" style="margin-top:12px"></div>
+  </div>
+
+  <div class="card kpis">
+    <div><b id="k-total">0</b><span>Total filtrado</span></div>
+    <div><b id="k-sesion">0</b><span>Votos sesión abierta</span></div>
+    <div><b id="k-stands">0</b><span>Stands con votos</span></div>
+  </div>
+
+  <div class="card">
+    <h3 style="margin-top:0">Filtros</h3>
+    <div><b>Sesiones para ver:</b><br><span id="f-sesiones"></span></div>
+    <div class="row" style="margin-top:12px">
+      <select id="f-ciclo"><option value="">Todos los ciclos</option><option value="basico">Ciclo básico</option><option value="superior">Ciclo superior</option></select>
+      <select id="f-esp"><option value="">Todas las especialidades</option><option value="programacion">Programación</option><option value="quimica">Química</option><option value="electromecanica">Electromecánica</option></select>
+      <select id="f-interval"><option value="30">Cada 30 min</option><option value="5">Cada 5 min</option><option value="15">Cada 15 min</option><option value="60">Cada 1 hora</option></select>
+      <select id="f-modo"><option value="acumulado">Evolución acumulada</option><option value="nuevos">Votos nuevos por intervalo</option></select>
+      <input id="f-texto" placeholder="Buscar stand..." style="flex:1">
+      <button id="btn-csv" class="sec">Exportar CSV</button>
+    </div>
+  </div>
+
+  <div class="card"><h3>Ranking por stand - Barras</h3><canvas id="chart-barras"></canvas></div>
+  <div class="card"><h3>Evolución en el tiempo - desde que abriste la sesión</h3><canvas id="chart-linea"></canvas></div>
+  <div class="card"><h3>Torta por especialidad</h3><canvas id="chart-torta"></canvas></div>
+
+  <div class="card">
+    <h3>Tabla detalle</h3>
+    <table><thead><tr><th>#</th><th>Stand</th><th>Ciclo / Esp.</th><th>Votos</th><th>%</th></tr></thead><tbody id="tabla"></tbody></table>
+  </div>
+  <p id="actualizado" style="color:#888;font-size:13px"></p>
+</main>
+</div>
+
+<script>
+const API = 'https://expotec-votacion2026.onrender.com';
+const ESP = { programacion:'Programación', quimica:'Química', electromecanica:'Electromecánica' };
+let clave = sessionStorage.getItem('expotec_admin') || '';
+let sesiones = [], datos = null, seleccionSesiones = new Set();
+let chartB=null, chartL=null, chartT=null;
+
+function headers(){ return { 'x-admin-key': clave }; }
+
+async function login(c){
+  clave = c || document.getElementById('clave').value.trim();
+  if(!clave) return;
+  const r = await fetch(API + '/api/admin/resultados', { headers: headers() });
+  if(r.status===401){ document.getElementById('error-msg').textContent='Clave incorrecta'; return; }
+  if(!r.ok){ document.getElementById('error-msg').textContent='No se pudo conectar'; return; }
+  sessionStorage.setItem('expotec_admin', clave);
+  document.getElementById('login').hidden = true;
+  document.getElementById('panel').hidden = false;
+  await cargarTodo();
+  setInterval(cargarTodo, 5000);
+}
+
+async function cargarTodo(){
+  try{
+    const [rs, rg] = await Promise.all([
+      fetch(API + '/api/sesiones', { headers: headers() }),
+      fetch(API + '/api/graficos?sesiones=' + encodeURIComponent([...seleccionSesiones].join(',')) + '&intervalo=' + document.getElementById('f-interval').value + '&modo=' + document.getElementById('f-modo').value, { headers: headers() })
+    ]);
+    sesiones = await rs.json();
+    datos = await rg.json();
+    renderSesiones(); renderGraficos();
+    document.getElementById('actualizado').textContent = 'Actualizado: ' + new Date().toLocaleTimeString('es-AR');
+  }catch(e){ console.log(e); }
+}
+
+function renderSesiones(){
+  const abierta = sesiones.find(s=>s.abierta);
+  const el = document.getElementById('estado-sesion');
+  el.textContent = abierta ? 'Sesión abierta: ' + abierta.nombre : (sesiones.length ? 'Sin sesión abierta, los votos van a: ' + sesiones[sesiones.length-1].nombre : 'Sin sesión');
+  el.className = 'pill ' + (abierta ? 'abierta' : 'cerrada');
+  if(!seleccionSesiones.size && sesiones.length) sesiones.forEach(s=>seleccionSesiones.add(s.nombre));
+  document.getElementById('f-sesiones').innerHTML = '';
+  document.getElementById('lista-sesiones').innerHTML = '';
+  sesiones.forEach(s=>{
+    const lab = document.createElement('label');
+    const cb = document.createElement('input'); cb.type='checkbox'; cb.checked=seleccionSesiones.has(s.nombre);
+    cb.onchange=()=>{ cb.checked ? seleccionSesiones.add(s.nombre) : seleccionSesiones.delete(s.nombre); cargarTodo(); };
+    lab.append(cb, document.createTextNode(s.nombre + (s.abierta?' ● abierta':'')));
+    document.getElementById('f-sesiones').appendChild(lab);
+    const d = document.createElement('div'); d.className='pill'; d.style.margin='3px';
+    d.textContent = s.nombre + ' | Inicio: ' + new Date(s.inicio).toLocaleString('es-AR') + (s.fin ? ' | Fin: ' + new Date(s.fin).toLocaleString('es-AR') : ' | abierta');
+    document.getElementById('lista-sesiones').appendChild(d);
+  });
+  document.getElementById('k-sesion').textContent = abierta ? (datos?.sesionActualVotos || 0) : 0;
+}
+
+function renderGraficos(){
+  if(!datos) return;
+  const ciclo = document.getElementById('f-ciclo').value;
+  const esp = document.getElementById('f-esp').value;
+  const txt = document.getElementById('f-texto').value.toLowerCase().trim();
+  let stands = datos.stands.filter(s => (!ciclo||s.ciclo===ciclo) && (!esp||s.especialidad===esp) && (!txt||(s.nombre+' '+s.curso).toLowerCase().includes(txt)));
+  stands = [...stands].sort((a,b)=>b.votos-a.votos).slice(0,15);
+  document.getElementById('k-total').textContent = datos.totales?.votosFiltrados ?? stands.reduce((a,s)=>a+s.votos,0);
+  document.getElementById('k-stands').textContent = stands.filter(s=>s.votos>0).length;
+
+  if(chartB) chartB.destroy();
+  chartB = new Chart(document.getElementById('chart-barras'), { type:'bar', data:{ labels: stands.map(s=>s.nombre), datasets:[{ data: stands.map(s=>s.votos), backgroundColor:'#2563eb' }] }, options:{ indexAxis:'y', plugins:{ legend:{ display:false } } } });
+
+  if(chartL) chartL.destroy();
+  // datos.evolucion = [{ label:'10:30', standId, votos }] ya viene agrupado por intervalo desde inicio de sesión
+  const labels = [...new Set(datos.evolucion.map(e=>e.label))];
+  const porStand = {};
+  datos.evolucion.forEach(e=>{ if(!porStand[e.nombre]) porStand[e.nombre]=[]; });
+  // simplificado: si el backend manda series, las usamos
+  const datasets = (datos.series || []).slice(0,10).map((s,i)=>({ label:s.nombre, data:s.data, borderColor:['#2563eb','#dc2626','#16a34a','#f59e0b','#7c3aed','#0891b2'][i%6], tension:.3, fill:false }));
+  chartL = new Chart(document.getElementById('chart-linea'), { type:'line', data:{ labels: datos.labels || labels, datasets }, options:{ plugins:{ legend:{ display:true } } } });
+
+  if(chartT) chartT.destroy();
+  const torta = datos.porEspecialidad || [];
+  chartT = new Chart(document.getElementById('chart-torta'), { type:'pie', data:{ labels: torta.map(t=>ESP[t._id]||t._id||'Básico'), datasets:[{ data: torta.map(t=>t.total), backgroundColor:['#2563eb','#16a34a','#f59e0b','#7c3aed'] }] } });
+
+  const tbody = document.getElementById('tabla'); tbody.innerHTML='';
+  const total = stands.reduce((a,s)=>a+s.votos,0) || 1;
+  stands.forEach((s,i)=>{
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td>${i+1}</td><td>${s.nombre}</td><td>${s.ciclo} / ${ESP[s.especialidad]||'Básico'}</td><td>${s.votos}</td><td>${(s.votos/total*100).toFixed(1)}%</td>`;
+    tbody.appendChild(tr);
+  });
+}
+
+async function abrir(){
+  const nombre = document.getElementById('nombre-sesion').value.trim();
+  if(!nombre) return alert('Escribí un nombre, ej: Dia 1');
+  await fetch(API + '/api/sesiones/abrir', { method:'POST', headers:{ ...headers(), 'Content-Type':'application/json' }, body: JSON.stringify({ nombre }) });
+  document.getElementById('nombre-sesion').value=''; await cargarTodo();
+}
+async function cerrar(){
+  await fetch(API + '/api/sesiones/cerrar', { method:'POST', headers: headers() });
+  await cargarTodo();
+}
+function exportar(){
+  if(!datos) return;
+  let csv = 'Stand,Ciclo,Especialidad,Votos\n';
+  datos.stands.forEach(s=> csv += `"${s.nombre}",${s.ciclo},${s.especialidad||''},${s.votos}\n`);
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type:'text/csv' })); a.download='graficos.csv'; a.click();
+}
+document.getElementById('btn-login').onclick = ()=>login();
+document.getElementById('btn-abrir').onclick = abrir;
+document.getElementById('btn-cerrar').onclick = cerrar;
+document.getElementById('btn-actualizar').onclick = cargarTodo;
+document.getElementById('btn-csv').onclick = exportar;
+['f-ciclo','f-esp','f-interval','f-modo','f-texto'].forEach(id=> document.getElementById(id).addEventListener('input', cargarTodo));
+document.getElementById('clave').addEventListener('keydown', e=>{ if(e.key==='Enter') login(); });
+if(clave) login(clave);
+</script>
+</body>
+</html>

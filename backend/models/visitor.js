@@ -41,7 +41,7 @@ const projectSchema = new mongoose.Schema({
         required: true, //aca guardamos si es programacion, electro,química, etc
 
         enum: ['Programacion', 'Quimica', 'Electro', 'Ciclo Basico'] //por si pinta limitar los nombres exactos
-}, { timestamps: true });
+}}, { timestamps: true });
 
 const Project = mongoose.model('Project', projectSchema);
 
