@@ -5,68 +5,80 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Gráficos - Expotec 2026</title>
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <style>
-  body{font-family:Arial,sans-serif;background:#eef1f5;margin:0;padding:0}
-  header{background:#1e2a44;color:#fff;padding:16px 20px;display:flex;justify-content:space-between;align-items:center}
-  .wrap{max-width:1100px;margin:0 auto;padding:16px}
-  .card{background:#fff;border-radius:12px;padding:16px;margin-bottom:16px;box-shadow:0 2px 8px rgba(0,0,0,.06)}
-  .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
-  input,select,button{padding:9px 10px;border-radius:8px;border:1px solid #ddd;font-size:14px}
-  button{cursor:pointer;background:#1e2a44;color:#fff;border:0}
+  *{box-sizing:border-box}
+  body{font-family:Arial,sans-serif;background:#eef1f5;margin:0;padding:0;color:#222}
+  header{background:#1e2a44;color:#fff;padding:14px 16px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+  .wrap{max-width:1000px;margin:0 auto;padding:12px}
+  .card{background:#fff;border-radius:12px;padding:16px;margin-bottom:12px;box-shadow:0 2px 8px rgba(0,0,0,.06)}
+  .card h2,.card h3{margin:0 0 10px 0}
+  .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  label{font-size:13px;color:#555}
+  input,select,button{padding:10px 12px;border-radius:8px;border:1px solid #ddd;font-size:14px;max-width:100%}
+  input,select{flex:1;min-width:140px}
+  button{cursor:pointer;background:#1e2a44;color:#fff;border:0;white-space:nowrap}
   button.light{background:#eef1f5;color:#111}
   button.danger{background:#c0392b}
-  .kpi{font-size:28px;font-weight:700}
+  button.pdf{background:#059669}
   .muted{color:#666;font-size:13px}
+  .kpi-box{background:#f7f9fc;border-radius:10px;padding:12px;flex:1;min-width:130px;text-align:center}
+  .kpi{font-size:28px;font-weight:700;line-height:1.1}
   .sel{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
-  .sel label{background:#f2f4f7;padding:5px 8px;border-radius:20px;font-size:12px;cursor:pointer}
-  details{margin-top:10px}
+  .sel label{background:#f2f4f7;padding:6px 10px;border-radius:20px;font-size:13px;cursor:pointer;display:flex;align-items:center;gap:5px}
+  .sel label input{flex:none;min-width:0}
+  details{margin-top:12px}
   details summary{cursor:pointer;font-weight:700}
-  table{width:100%;border-collapse:collapse;font-size:14px}
-  th,td{padding:8px;border-bottom:1px solid #eee;text-align:left}
-  canvas{max-height:380px}
+  .tabla-wrap{overflow-x:auto}
+  table{width:100%;border-collapse:collapse;font-size:14px;min-width:520px}
+  th,td{padding:10px;border-bottom:1px solid #eee;text-align:left}
+  th{background:#f7f9fc}
+  canvas{max-height:360px;width:100%!important}
+  .destacado{background:#eef6ff;border:1px solid #cfe3ff;border-radius:10px;padding:14px}
+  .badge{display:inline-block;background:#1e2a44;color:#fff;padding:4px 10px;border-radius:20px;font-size:12px;margin:2px}
+  @media(max-width:600px){ .kpi{font-size:24px} input,select,button{width:100%} .row{flex-direction:column;align-items:stretch} .row .kpi-box{width:100%} .sel label input{width:auto} }
 </style>
 </head>
 <body>
-<header><b>Gráficos - Expotec 2026</b><a href="index.html" style="color:#fff">Volver</a></header>
-<div class="wrap">
+<header><b>Gráficos - Expotec 2026</b><div class="row"><a href="index.html" style="color:#fff">Volver</a><button class="pdf" id="btnPDF">Descargar PDF</button></div></header>
+<div class="wrap" id="reporte">
 
   <div class="card">
-    <h2>Sesiones</h2>
-    <p class="muted">El tiempo empieza cuando abrís la sesión. Si votan sin sesión abierta, el voto va a la última sesión que se abrió.</p>
+    <h2>1. Sesiones</h2>
+    <p class="muted">Abrí una sesión cuando empieza la votación. Todo lo que se vote va a esa sesión.</p>
     <div class="row">
-      <input id="nombreSesion" placeholder="Ej: Día 1" style="flex:1;min-width:180px">
+      <input id="nombreSesion" placeholder="Ej: Día 1 - Mañana">
       <button id="btnAbrir">ABRIR SESIÓN</button>
       <button id="btnCerrar" class="light">CERRAR SESIÓN</button>
       <button id="btnActualizar" class="light">Actualizar</button>
     </div>
     <div class="row" style="margin-top:10px">
-      <select id="selectSesiones" style="flex:1"></select>
-      <button id="btnBorrarSesion" class="danger">Borrar sesión seleccionada + sus votos</button>
+      <label>Sesión seleccionada:</label>
+      <select id="selectSesiones"></select>
+      <button id="btnBorrarSesion" class="danger">Borrar sesión de prueba</button>
     </div>
-    <p class="muted">Ojo: borrar elimina la sesión y TODOS los votos de esa sesión. Usalo solo para pruebas.</p>
-    <div class="row" style="margin-top:12px">
-      <div><div class="kpi" id="kpiTotal">0</div><div class="muted">Total filtrado</div></div>
-      <div><div class="kpi" id="kpiAbierta">0</div><div class="muted">Votos sesión abierta</div></div>
-      <div><div class="kpi" id="kpiStands">0</div><div class="muted">Stands con votos</div></div>
-    </div>
+    <p class="muted">Borrar elimina la sesión y TODOS sus votos. Usalo solo para pruebas.</p>
   </div>
 
   <div class="card">
-    <h3>Filtros</h3>
-    <p><b>Sesiones para ver:</b></p>
-    <div id="checkSesiones" class="sel"></div>
+    <h2>2. ¿Qué quiero ver?</h2>
+    <p class="muted">Elegí acá y todo abajo (resumen, gráficos y tabla) se filtra solo.</p>
     <div class="row">
-      <select id="fCiclo"><option value="todos">Todos los ciclos</option><option value="basico">Básico</option><option value="superior">Superior</option></select>
-      <select id="fEsp"><option value="todos">Todas las especialidades</option><option value="quimica">Química</option><option value="electromecanica">Electromecánica</option><option value="programacion">Programación</option><option value="basico">Básico</option></select>
-      <select id="fIntervalo"><option value="30">Cada 30 min</option><option value="15">Cada 15 min</option><option value="60">Cada 60 min</option></select>
-      <select id="fEvol"><option value="acumulada">Evolución acumulada</option><option value="intervalo">Evolución por intervalo</option></select>
-      <input id="fBuscar" placeholder="Buscar stand..." style="flex:1">
+      <div style="flex:1;min-width:140px"><label>Ciclo</label><br><select id="fCiclo"><option value="todos">Todos los ciclos</option><option value="basico">Básico</option><option value="superior">Superior</option></select></div>
+      <div style="flex:1;min-width:140px"><label>Especialidad</label><br><select id="fEsp"><option value="todos">Todas las especialidades</option><option value="quimica">Química</option><option value="electromecanica">Electromecánica</option><option value="programacion">Programación</option><option value="basico">Básico</option></select></div>
+      <div style="flex:1;min-width:140px"><label>Intervalo evolución</label><br><select id="fIntervalo"><option value="30">Cada 30 min</option><option value="15">Cada 15 min</option><option value="60">Cada 60 min</option></select></div>
+      <div style="flex:1;min-width:140px"><label>Tipo evolución</label><br><select id="fEvol"><option value="acumulada">Acumulada</option><option value="intervalo">Por intervalo</option></select></div>
+    </div>
+    <div class="row" style="margin-top:12px">
+      <input id="fBuscar" placeholder="Buscar stand por nombre...">
       <button id="btnCSV" class="light">Exportar CSV</button>
     </div>
+    <p style="margin-top:12px"><b>Sesiones a incluir:</b></p>
+    <div id="checkSesiones" class="sel"></div>
     <details>
-      <summary>Stands a mostrar en todos los gráficos (clic para abrir) - <span id="contadorStands">15 de 15</span></summary>
+      <summary>Stands a incluir (clic para abrir) - <span id="contadorStands">15 de 15</span></summary>
       <div class="row" style="margin-top:10px">
-        <input id="buscarStandSel" placeholder="Buscar en la lista de stands..." style="flex:1">
+        <input id="buscarStandSel" placeholder="Buscar en la lista...">
         <button class="light" onclick="todosSel()">Todos</button>
         <button class="light" onclick="ningunoSel()">Ninguno</button>
       </div>
@@ -75,24 +87,68 @@
   </div>
 
   <div class="card">
-    <h3>Ranking por stand - Barras</h3>
+    <h3>Resumen de lo filtrado</h3>
+    <div class="row">
+      <div class="kpi-box"><div class="kpi" id="kpiTotal">0</div><div class="muted">Votos en total</div></div>
+      <div class="kpi-box"><div class="kpi" id="kpiAbierta">0</div><div class="muted">Votos sesión abierta</div></div>
+      <div class="kpi-box"><div class="kpi" id="kpiStands">0</div><div class="muted">Stands con votos</div></div>
+      <div class="kpi-box"><div class="kpi" id="kpiGanador" style="font-size:18px">-</div><div class="muted">Stand que va ganando</div></div>
+    </div>
+    <p class="muted" id="textoFiltro">Mostrando: todos los votos</p>
+  </div>
+
+  <div class="card">
+    <h2>3. Detalle de 1 stand</h2>
+    <p class="muted">Elegí un stand y acá ves solo ese, sin mezclar con los demás.</p>
+    <div class="row">
+      <label>Elegir stand:</label>
+      <select id="selectStandDetalle"></select>
+    </div>
+    <div class="destacado" style="margin-top:12px">
+      <b id="detNombre">Elegí un stand arriba</b><br>
+      <span id="detInfo" class="muted"></span><br><br>
+      <div class="row">
+        <div><b id="detVotos" style="font-size:26px">0</b><div class="muted">Votos de este stand</div></div>
+        <div><b id="detPct" style="font-size:26px">0%</b><div class="muted">Del total filtrado</div></div>
+        <div><b id="detPos" style="font-size:26px">-</b><div class="muted">Puesto en la tabla</div></div>
+      </div>
+      <p><b>Votos por sesión:</b></p>
+      <div id="detPorSesion" class="muted">Sin votos todavía</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>Ranking - ¿Quién tiene más votos?</h3>
     <canvas id="chartBarras"></canvas>
   </div>
 
   <div class="card">
-    <h3>Evolución en el tiempo - desde que abriste la sesión</h3>
-    <canvas id="chartEvol"></canvas>
+    <h3>Evolución en el tiempo</h3>
+    <p class="muted">Cómo fueron subiendo los votos desde que abriste la sesión. Por defecto muestra los 5 stands con más votos.</p>
+    <details>
+      <summary>Elegir stands del gráfico - <span id="contadorEvol">0 de 0</span></summary>
+      <div class="row" style="margin-top:10px">
+        <button class="light" id="btnEvolTop5">Top 5</button>
+        <button class="light" id="btnEvolTodos">Todos</button>
+        <button class="light" id="btnEvolNinguno">Ninguno</button>
+      </div>
+      <div id="selEvol" class="sel"></div>
+    </details>
+    <canvas id="chartEvol" style="margin-top:12px"></canvas>
   </div>
 
   <div class="card">
     <h3>Torta por especialidad</h3>
-    <p class="muted">La torta también respeta: ciclo, especialidad, sesiones y stands tildados arriba.</p>
+    <p class="muted">Respeta el filtro de arriba: si elegís Química, la torta muestra solo Química. Si elegís Básico, solo Básico.</p>
     <canvas id="chartTorta"></canvas>
   </div>
 
   <div class="card">
-    <h3>Tabla detalle</h3>
-    <table><thead><tr><th>#</th><th>Stand</th><th>Ciclo / Esp.</th><th>Votos</th><th>%</th></tr></thead><tbody id="tabla"></tbody></table>
+    <h3>Tabla detalle - Ordenada de mayor a menor</h3>
+    <p class="muted">El primero es el que más votos tiene.</p>
+    <div class="tabla-wrap">
+      <table><thead><tr><th>Puesto</th><th>Stand</th><th>Ciclo / Esp.</th><th>Votos</th><th>%</th></tr></thead><tbody id="tabla"></tbody></table>
+    </div>
   </div>
 </div>
 
@@ -101,16 +157,17 @@ const API = 'https://expotec-votacion2026.onrender.com';
 let adminKey = localStorage.getItem('adminKey') || '';
 if(!adminKey){ adminKey = prompt('Clave admin:') || ''; localStorage.setItem('adminKey', adminKey); }
 const headers = () => ({ 'x-admin-key': adminKey, 'Content-Type': 'application/json' });
-
 let STANDS = [];
 let standById = {};
 const COLORS = ['#2563eb','#dc2626','#059669','#f59e0b','#7c3aed','#db2777','#0891b2','#65a30d','#ea580c','#475569','#be123c','#0d9488','#a16207','#4338ca','#c026d3'];
 const norm = s => (s||'').toString().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
-
 let sesiones = [], votos = [], sesSel = new Set();
 let selStands = new Set();
 let chB, chE, chT;
-
+let ordenActual = [];
+// Selección de stands para el gráfico de evolución
+let evolSel = new Set();
+let evolManual = false; // false = automático (top 5); true = elegido a mano
 async function cargarStands(){
   try{
     const r = await fetch(API+'/api/stands');
@@ -118,27 +175,30 @@ async function cargarStands(){
     STANDS = lista.map(s=>({ id:String(s.id), nombre:s.nombre, ciclo:norm(s.ciclo), esp:norm(s.especialidad), cicloRaw:s.ciclo, espRaw:s.especialidad }));
   }catch(e){
     STANDS = [
-      {id:'1',nombre:'Stand 1 - Termotanques solares',ciclo:'superior',esp:'electromecanica',cicloRaw:'superior',espRaw:'Electromecánica'},
-      {id:'2',nombre:'Stand 2 - Sistemas fotovoltaico',ciclo:'superior',esp:'electromecanica',cicloRaw:'superior',espRaw:'Electromecánica'},
-      {id:'3',nombre:'Stand 3 - El mate',ciclo:'basico',esp:'basico',cicloRaw:'básico',espRaw:'Básico'},
-      {id:'4',nombre:'Stand 4 - La Ruta de los Lácteos',ciclo:'superior',esp:'quimica',cicloRaw:'superior',espRaw:'Química'},
-      {id:'5',nombre:'Stand 5 - Barrio Químico',ciclo:'superior',esp:'quimica',cicloRaw:'superior',espRaw:'Química'},
-      {id:'6',nombre:'Stand 6 - Dulces, Amargos y Aromáticos',ciclo:'superior',esp:'quimica',cicloRaw:'superior',espRaw:'Química'},
-      {id:'7',nombre:'Stand 7 - Monstruos de papel',ciclo:'superior',esp:'quimica',cicloRaw:'superior',espRaw:'Química'},
-      {id:'8',nombre:'Stand 8 - Chemical Formulas',ciclo:'basico',esp:'basico',cicloRaw:'básico',espRaw:'Básico'},
-      {id:'9',nombre:'Stand 9 - Prototipos en impresión 3D',ciclo:'superior',esp:'electromecanica',cicloRaw:'superior',espRaw:'Electromecánica'},
-      {id:'10',nombre:'Stand 10 - Un crimen en el laboratorio',ciclo:'superior',esp:'quimica',cicloRaw:'superior',espRaw:'Química'},
-      {id:'11',nombre:'Stand 11 - Cosmética química',ciclo:'superior',esp:'quimica',cicloRaw:'superior',espRaw:'Química'},
-      {id:'12',nombre:'Stand 12 - ECO TINTE',ciclo:'basico',esp:'basico',cicloRaw:'básico',espRaw:'Básico'},
-      {id:'13',nombre:'Stand 13 - La Tiza',ciclo:'basico',esp:'basico',cicloRaw:'básico',espRaw:'Básico'},
-      {id:'14',nombre:'Stand 14 - La Química es belza',ciclo:'basico',esp:'basico',cicloRaw:'básico',espRaw:'Básico'},
-      {id:'15',nombre:'Stand 15 - ELMOCHILERO CIENTÍFICO',ciclo:'superior',esp:'quimica',cicloRaw:'superior',espRaw:'Química'}
+      {id:'1',nombre:'Stand 1 - Termotanques solares',ciclo:'superior',esp:'electromecanica',cicloRaw:'Superior',espRaw:'Electromecánica'},
+      {id:'2',nombre:'Stand 2 - Sistemas fotovoltaico',ciclo:'superior',esp:'electromecanica',cicloRaw:'Superior',espRaw:'Electromecánica'},
+      {id:'3',nombre:'Stand 3 - El mate',ciclo:'basico',esp:'basico',cicloRaw:'Básico',espRaw:'Básico'},
+      {id:'4',nombre:'Stand 4 - La Ruta de los Lácteos',ciclo:'superior',esp:'quimica',cicloRaw:'Superior',espRaw:'Química'},
+      {id:'5',nombre:'Stand 5 - Barrio Químico',ciclo:'superior',esp:'quimica',cicloRaw:'Superior',espRaw:'Química'},
+      {id:'6',nombre:'Stand 6 - Dulces, Amargos y Aromáticos',ciclo:'superior',esp:'quimica',cicloRaw:'Superior',espRaw:'Química'},
+      {id:'7',nombre:'Stand 7 - Monstruos de papel',ciclo:'superior',esp:'quimica',cicloRaw:'Superior',espRaw:'Química'},
+      {id:'8',nombre:'Stand 8 - Chemical Formulas',ciclo:'basico',esp:'basico',cicloRaw:'Básico',espRaw:'Básico'},
+      {id:'9',nombre:'Stand 9 - Prototipos en impresión 3D',ciclo:'superior',esp:'electromecanica',cicloRaw:'Superior',espRaw:'Electromecánica'},
+      {id:'10',nombre:'Stand 10 - Un crimen en el laboratorio',ciclo:'superior',esp:'quimica',cicloRaw:'Superior',espRaw:'Química'},
+      {id:'11',nombre:'Stand 11 - Cosmética química',ciclo:'superior',esp:'quimica',cicloRaw:'Superior',espRaw:'Química'},
+      {id:'12',nombre:'Stand 12 - ECO TINTE',ciclo:'basico',esp:'basico',cicloRaw:'Básico',espRaw:'Básico'},
+      {id:'13',nombre:'Stand 13 - La Tiza',ciclo:'basico',esp:'basico',cicloRaw:'Básico',espRaw:'Básico'},
+      {id:'14',nombre:'Stand 14 - La Química es belza',ciclo:'basico',esp:'basico',cicloRaw:'Básico',espRaw:'Básico'},
+      {id:'15',nombre:'Stand 15 - ELMOCHILERO CIENTÍFICO',ciclo:'superior',esp:'quimica',cicloRaw:'Superior',espRaw:'Química'}
     ];
   }
   standById = {};
   STANDS.forEach(s=>{ standById[s.id]=s; });
   selStands = new Set(STANDS.map(s=>s.id));
   crearSelectorStands();
+  const selDet = document.getElementById('selectStandDetalle');
+  selDet.innerHTML = STANDS.map(s=>'<option value="'+s.id+'">'+s.nombre+'</option>').join('');
+  selDet.onchange = dibujarDetalle;
 }
 function crearSelectorStands(filtro){
   filtro = filtro || '';
@@ -158,6 +218,33 @@ function crearSelectorStands(filtro){
 function actualizarContador(){ document.getElementById('contadorStands').textContent = selStands.size + ' de ' + STANDS.length; }
 function todosSel(){ selStands=new Set(STANDS.map(s=>s.id)); crearSelectorStands(document.getElementById('buscarStandSel').value.toLowerCase()); dibujar(); }
 function ningunoSel(){ selStands.clear(); crearSelectorStands(document.getElementById('buscarStandSel').value.toLowerCase()); dibujar(); }
+
+// Selector de stands del gráfico de evolución
+function actualizarSelEvol(){
+  if(!evolManual){
+    evolSel = new Set(ordenActual.filter(s=>s.votos>0).slice(0,5).map(s=>s.id));
+  }
+  const c=document.getElementById('selEvol'); c.innerHTML='';
+  ordenActual.forEach(s=>{
+    const l=document.createElement('label');
+    const input=document.createElement('input');
+    input.type='checkbox';
+    input.checked=evolSel.has(s.id);
+    input.onchange=e=>{
+      evolManual=true;
+      if(e.target.checked) evolSel.add(s.id); else evolSel.delete(s.id);
+      dibujar();
+    };
+    l.appendChild(input);
+    l.appendChild(document.createTextNode(' '+s.nombre+' ('+s.votos+')'));
+    c.appendChild(l);
+  });
+  const activos=ordenActual.filter(s=>evolSel.has(s.id)).length;
+  document.getElementById('contadorEvol').textContent = activos+' de '+ordenActual.length + (evolManual ? ' (elegidos a mano)' : ' (top 5 automático)');
+}
+document.getElementById('btnEvolTop5').onclick=()=>{ evolManual=false; dibujar(); };
+document.getElementById('btnEvolTodos').onclick=()=>{ evolManual=true; evolSel=new Set(ordenActual.map(s=>s.id)); dibujar(); };
+document.getElementById('btnEvolNinguno').onclick=()=>{ evolManual=true; evolSel=new Set(); dibujar(); };
 
 async function cargar(){
   const rS = await fetch(API+'/api/sesiones',{headers:headers()});
@@ -199,6 +286,24 @@ function filtrados(){
     return true;
   });
 }
+function dibujarDetalle(){
+  const f=filtrados();
+  const total=f.length;
+  const id=document.getElementById('selectStandDetalle').value;
+  const s=standById[id]; if(!s) return;
+  const votosStand=f.filter(v=>String(v.standId)===id);
+  const pct=total?((votosStand.length/total*100).toFixed(1)):'0.0';
+  document.getElementById('detNombre').textContent=s.nombre;
+  document.getElementById('detInfo').textContent='Ciclo: '+s.cicloRaw+' - Especialidad: '+s.espRaw;
+  document.getElementById('detVotos').textContent=votosStand.length;
+  document.getElementById('detPct').textContent=pct+'%';
+  const pos=ordenActual.findIndex(x=>x.id===id);
+  document.getElementById('detPos').textContent=pos>=0 ? ('#'+(pos+1)) : '-';
+  const porSes={};
+  votosStand.forEach(v=>{ const k=v.sesion||'Sin sesión'; porSes[k]=(porSes[k]||0)+1; });
+  const keys=Object.keys(porSes);
+  document.getElementById('detPorSesion').innerHTML = keys.length ? keys.map(k=>'<span class="badge">'+k+': '+porSes[k]+' votos</span> ').join('') : 'Sin votos todavía';
+}
 function dibujar(){
   const f=filtrados();
   const conteo={}; STANDS.forEach(s=>{ conteo[s.id]=0; });
@@ -208,26 +313,29 @@ function dibujar(){
   const abierta=sesiones.find(s=>s.abierta);
   document.getElementById('kpiAbierta').textContent=abierta? f.filter(v=>v.sesion===abierta.nombre).length:0;
   document.getElementById('kpiStands').textContent=Object.values(conteo).filter(x=>x>0).length;
-
-  document.getElementById('tabla').innerHTML=STANDS.filter(s=>selStands.has(s.id)).map(s=>{
-    const v=conteo[s.id]; const pct=total?((v/total*100).toFixed(1)):'0.0';
-    return '<tr><td>'+s.id+'</td><td>'+s.nombre+'</td><td>'+s.cicloRaw+' / '+s.espRaw+'</td><td>'+v+'</td><td>'+pct+'%</td></tr>';
+  ordenActual = STANDS.filter(s=>selStands.has(s.id)).map(s=>({id:s.id,nombre:s.nombre,cicloRaw:s.cicloRaw,espRaw:s.espRaw,votos:conteo[s.id]})).sort((a,b)=>b.votos-a.votos || a.nombre.localeCompare(b.nombre));
+  document.getElementById('kpiGanador').textContent = ordenActual.length && ordenActual[0].votos>0 ? ordenActual[0].nombre : '-';
+  const cicloTxt=document.getElementById('fCiclo').selectedOptions[0].text;
+  const espTxt=document.getElementById('fEsp').selectedOptions[0].text;
+  document.getElementById('textoFiltro').textContent='Mostrando: '+cicloTxt+' - '+espTxt+' - '+total+' votos en total';
+  document.getElementById('tabla').innerHTML=ordenActual.map((s,i)=>{
+    const pct=total?((s.votos/total*100).toFixed(1)):'0.0';
+    return '<tr><td>#'+(i+1)+'</td><td>'+s.nombre+'</td><td>'+s.cicloRaw+' / '+s.espRaw+'</td><td><b>'+s.votos+'</b></td><td>'+pct+'%</td></tr>';
   }).join('');
-
-  const bStands=STANDS.filter(s=>selStands.has(s.id));
+  const bStands=ordenActual.slice();
+  const coloresBarras=bStands.map((s,i)=>COLORS[i % COLORS.length]);
   if(chB) chB.destroy();
   chB=new Chart(document.getElementById('chartBarras'),{
     type:'bar',
-    data:{
-      labels:bStands.map(s=>s.nombre),
-      datasets:[{label:'Votos',data:bStands.map(s=>conteo[s.id]),backgroundColor:bStands.map((s,i)=>COLORS[i%COLORS.length])}]
-    },
-    options:{responsive:true,scales:{y:{beginAtZero:true,ticks:{precision:0}}}}
+    data:{labels:bStands.map(s=>s.nombre),datasets:[{label:'Votos',data:bStands.map(s=>s.votos),backgroundColor:coloresBarras,borderColor:coloresBarras,borderWidth:1}]},
+    options:{responsive:true,maintainAspectRatio:false,indexAxis:'y',scales:{x:{beginAtZero:true,ticks:{precision:0}}},plugins:{legend:{display:false}}}
   });
 
+  // Evolución: solo los stands elegidos (por defecto top 5)
+  actualizarSelEvol();
   const intervalo=parseInt(document.getElementById('fIntervalo').value);
   const modo=document.getElementById('fEvol').value;
-  const eStands=STANDS.filter(s=>selStands.has(s.id));
+  const eStands=ordenActual.filter(o=>evolSel.has(o.id)).map(o=>standById[o.id]);
   const fOrd=f.slice().sort((a,b)=>new Date(a.createdAt)-new Date(b.createdAt));
   const buckets={};
   const labels=[];
@@ -239,20 +347,21 @@ function dibujar(){
     buckets[k][String(v.standId)]=(buckets[k][String(v.standId)]||0)+1;
   });
   labels.sort();
-  const datasetsE=eStands.map((s,idx)=>{
+  const datasetsE=eStands.map(s=>{
     let acc=0;
     const data=labels.map(l=>{
       const c=(buckets[l] && buckets[l][s.id]) || 0;
       if(modo==='acumulada'){ acc+=c; return acc; }
       return c;
     });
-    return {label:s.nombre,data:data,borderColor:COLORS[idx%COLORS.length],fill:false,tension:0.2};
+    const colorEvol=COLORS[STANDS.indexOf(s) % COLORS.length];
+    return {label:s.nombre,data:data,borderColor:colorEvol,backgroundColor:colorEvol,fill:false,tension:0.2};
   });
   if(chE) chE.destroy();
   chE=new Chart(document.getElementById('chartEvol'),{
     type:'line',
     data:{labels:labels,datasets:datasetsE},
-    options:{responsive:true,scales:{y:{beginAtZero:true,ticks:{precision:0}}}}
+    options:{responsive:true,maintainAspectRatio:false,scales:{y:{beginAtZero:true,ticks:{precision:0}}}}
   });
 
   const porEsp={};
@@ -260,17 +369,17 @@ function dibujar(){
     const s=standById[String(v.standId)]; if(!s) return;
     const k=s.espRaw||s.esp; porEsp[k]=(porEsp[k]||0)+1;
   });
+  const labelsTorta=Object.keys(porEsp);
+  const datosTorta=Object.values(porEsp);
+  const coloresTorta=labelsTorta.map((k,i)=>COLORS[i % COLORS.length]);
   if(chT) chT.destroy();
   chT=new Chart(document.getElementById('chartTorta'),{
     type:'pie',
-    data:{
-      labels:Object.keys(porEsp),
-      datasets:[{data:Object.values(porEsp),backgroundColor:Object.keys(porEsp).map((k,i)=>COLORS[i%COLORS.length])}]
-    },
-    options:{responsive:true}
+    data:{labels:labelsTorta,datasets:[{data:datosTorta,backgroundColor:coloresTorta,borderColor:'#ffffff',borderWidth:2}]},
+    options:{responsive:true,maintainAspectRatio:false}
   });
+  dibujarDetalle();
 }
-
 document.getElementById('btnAbrir').onclick=async()=>{
   const nombre=document.getElementById('nombreSesion').value.trim(); if(!nombre) return alert('Poné un nombre, ej: Día 1');
   const r=await fetch(API+'/api/sesiones',{method:'POST',headers:headers(),body:JSON.stringify({nombre})});
@@ -289,14 +398,43 @@ document.getElementById('btnBorrarSesion').onclick=async()=>{
   if(r.ok){ alert('Sesión de prueba borrada'); cargar(); } else alert('No se pudo borrar');
 };
 document.getElementById('btnCSV').onclick=()=>{
-  const f=filtrados(); let csv='stand,standId,sesion,fecha\n';
-  f.forEach(v=>{ const s=standById[String(v.standId)]; csv+='"'+(s?s.nombre:'')+'",'+v.standId+',"'+(v.sesion||'')+'",'+(v.createdAt||'')+'\n'; });
+  const f=filtrados(); let csv='puesto,stand,ciclo,especialidad,votos,porcentaje\n';
+  ordenActual.forEach((s,i)=>{ const pct=f.length?((s.votos/f.length*100).toFixed(1)):'0.0'; csv+=(i+1)+',"'+s.nombre+'","'+s.cicloRaw+'","'+s.espRaw+'",'+s.votos+','+pct+'%\n'; });
   const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'})); a.download='graficos.csv'; a.click();
+};
+document.getElementById('btnPDF').onclick=()=>{
+  const jsPDFClass = window.jspdf.jsPDF;
+  const doc = new jsPDFClass();
+  let y = 12;
+  doc.setFontSize(18); doc.text('Expotec 2026 - Resultados', 14, y); y+=10;
+  doc.setFontSize(11); doc.text(document.getElementById('textoFiltro').textContent, 14, y); y+=8;
+  doc.text('Votos en total: '+document.getElementById('kpiTotal').textContent+'  |  Sesion abierta: '+document.getElementById('kpiAbierta').textContent+'  |  Stands con votos: '+document.getElementById('kpiStands').textContent, 14, y); y+=8;
+  doc.text('Va ganando: '+document.getElementById('kpiGanador').textContent, 14, y); y+=8;
+  doc.text('Detalle stand seleccionado: '+document.getElementById('detNombre').textContent+' - '+document.getElementById('detVotos').textContent+' votos ('+document.getElementById('detPct').textContent+')', 14, y); y+=10;
+  const addChart = (id, titulo) => {
+    const cv = document.getElementById(id);
+    if(!cv) return;
+    doc.setFontSize(13); doc.text(titulo, 14, y); y+=4;
+    try{ const img = cv.toDataURL('image/png'); doc.addImage(img, 'PNG', 14, y, 180, 70); y+=76; }catch(e){}
+    if(y>240){ doc.addPage(); y=12; }
+  };
+  addChart('chartBarras','Ranking por stand');
+  addChart('chartEvol','Evolucion en el tiempo');
+  addChart('chartTorta','Torta por especialidad');
+  if(y>240){ doc.addPage(); y=12; }
+  doc.setFontSize(13); doc.text('Tabla detalle - de mayor a menor', 14, y); y+=8;
+  doc.setFontSize(10);
+  ordenActual.forEach((s,i)=>{
+    const total=document.getElementById('kpiTotal').textContent;
+    const pct=total>0?((s.votos/total*100).toFixed(1)):'0.0';
+    doc.text((i+1)+'. '+s.nombre+' - '+s.votos+' votos ('+pct+'%) - '+s.cicloRaw+' / '+s.espRaw, 14, y); y+=6;
+    if(y>280){ doc.addPage(); y=12; }
+  });
+  doc.save('expotec-2026-resultados.pdf');
 };
 ['fCiclo','fEsp','fIntervalo','fEvol'].forEach(id=>{ document.getElementById(id).onchange=dibujar; });
 document.getElementById('fBuscar').oninput=dibujar;
 document.getElementById('buscarStandSel').oninput=e=>crearSelectorStands(e.target.value.toLowerCase());
-
 (async()=>{ await cargarStands(); await cargar(); })();
 </script>
 </body>
