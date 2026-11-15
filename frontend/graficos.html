@@ -19,6 +19,8 @@
   .muted{color:#666;font-size:13px}
   .sel{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
   .sel label{background:#f2f4f7;padding:5px 8px;border-radius:20px;font-size:12px;cursor:pointer}
+  details{margin-top:10px}
+  details summary{cursor:pointer;font-weight:700}
   table{width:100%;border-collapse:collapse;font-size:14px}
   th,td{padding:8px;border-bottom:1px solid #eee;text-align:left}
   canvas{max-height:380px}
@@ -54,34 +56,37 @@
     <p><b>Sesiones para ver:</b></p>
     <div id="checkSesiones" class="sel"></div>
     <div class="row">
-      <select id="fCiclo"><option value="todos">Todos los ciclos</option><option value="básico">Básico</option><option value="basico">Básico</option><option value="superior">Superior</option></select>
-      <select id="fEsp"><option value="todos">Todas las especialidades</option><option value="Electromecánica">Electromecánica</option><option value="electromecanica">Electromecánica</option><option value="Química">Química</option><option value="quimica">Química</option><option value="Básico">Básico</option><option value="basico">Básico</option><option value="Programación">Programación</option><option value="programacion">Programación</option></select>
+      <select id="fCiclo"><option value="todos">Todos los ciclos</option><option value="basico">Básico</option><option value="superior">Superior</option></select>
+      <select id="fEsp"><option value="todos">Todas las especialidades</option><option value="quimica">Química</option><option value="electromecanica">Electromecánica</option><option value="programacion">Programación</option><option value="basico">Básico</option></select>
       <select id="fIntervalo"><option value="30">Cada 30 min</option><option value="15">Cada 15 min</option><option value="60">Cada 60 min</option></select>
       <select id="fEvol"><option value="acumulada">Evolución acumulada</option><option value="intervalo">Evolución por intervalo</option></select>
       <input id="fBuscar" placeholder="Buscar stand..." style="flex:1">
       <button id="btnCSV" class="light">Exportar CSV</button>
     </div>
+    <details>
+      <summary>Stands a mostrar en todos los gráficos (clic para abrir) - <span id="contadorStands">15 de 15</span></summary>
+      <div class="row" style="margin-top:10px">
+        <input id="buscarStandSel" placeholder="Buscar en la lista de stands..." style="flex:1">
+        <button class="light" onclick="todosSel()">Todos</button>
+        <button class="light" onclick="ningunoSel()">Ninguno</button>
+      </div>
+      <div id="selStands" class="sel"></div>
+    </details>
   </div>
 
   <div class="card">
     <h3>Ranking por stand - Barras</h3>
-    <div><b>Stands a mostrar en Barras:</b> <button class="light" onclick="todosSel('barras')">Todos</button> <button class="light" onclick="ningunoSel('barras')">Ninguno</button></div>
-    <div id="selBarras" class="sel"></div>
     <canvas id="chartBarras"></canvas>
   </div>
 
   <div class="card">
     <h3>Evolución en el tiempo - desde que abriste la sesión</h3>
-    <div><b>Stands a mostrar en Evolución:</b> <button class="light" onclick="todosSel('evolucion')">Todos</button> <button class="light" onclick="ningunoSel('evolucion')">Ninguno</button></div>
-    <div id="selEvolucion" class="sel"></div>
     <canvas id="chartEvol"></canvas>
   </div>
 
   <div class="card">
     <h3>Torta por especialidad</h3>
-    <p class="muted">La torta también respeta: ciclo, especialidad, sesiones y stands tildados acá abajo.</p>
-    <div><b>Stands a mostrar en Torta:</b> <button class="light" onclick="todosSel('torta')">Todos</button> <button class="light" onclick="ningunoSel('torta')">Ninguno</button></div>
-    <div id="selTorta" class="sel"></div>
+    <p class="muted">La torta también respeta: ciclo, especialidad, sesiones y stands tildados arriba.</p>
     <canvas id="chartTorta"></canvas>
   </div>
 
@@ -103,7 +108,7 @@ const COLORS = ['#2563eb','#dc2626','#059669','#f59e0b','#7c3aed','#db2777','#08
 const norm = s => (s||'').toString().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
 
 let sesiones = [], votos = [], sesSel = new Set();
-let sel = { barras:new Set(), evolucion:new Set(), torta:new Set() };
+let selStands = new Set();
 let chB, chE, chT;
 
 async function cargarStands(){
@@ -127,29 +132,32 @@ async function cargarStands(){
       {id:'12',nombre:'Stand 12 - ECO TINTE',ciclo:'basico',esp:'basico',cicloRaw:'básico',espRaw:'Básico'},
       {id:'13',nombre:'Stand 13 - La Tiza',ciclo:'basico',esp:'basico',cicloRaw:'básico',espRaw:'Básico'},
       {id:'14',nombre:'Stand 14 - La Química es belza',ciclo:'basico',esp:'basico',cicloRaw:'básico',espRaw:'Básico'},
-      {id:'15',nombre:'Stand 15 - ELMOCHILERO CIENTÍFICO',ciclo:'superior',esp:'quimica',cicloRaw:'superior',espRaw:'Química'},
+      {id:'15',nombre:'Stand 15 - ELMOCHILERO CIENTÍFICO',ciclo:'superior',esp:'quimica',cicloRaw:'superior',espRaw:'Química'}
     ];
   }
-  standById = {}; STANDS.forEach(s=>standById[s.id]=s);
-  sel.barras = new Set(STANDS.map(s=>s.id));
-  sel.evolucion = new Set(STANDS.map(s=>s.id));
-  sel.torta = new Set(STANDS.map(s=>s.id));
-  crearSelectores();
+  standById = {};
+  STANDS.forEach(s=>{ standById[s.id]=s; });
+  selStands = new Set(STANDS.map(s=>s.id));
+  crearSelectorStands();
 }
-
-function crearSelectores(){
-  [['barras','selBarras'],['evolucion','selEvolucion'],['torta','selTorta']].forEach(([tipo,dom])=>{
-    const c=document.getElementById(dom); c.innerHTML='';
-    STANDS.forEach(s=>{
-      const l=document.createElement('label');
-      l.innerHTML=`<input type="checkbox" checked> ${s.nombre}`;
-      l.querySelector('input').onchange=e=>{ if(e.target.checked) sel[tipo].add(s.id); else sel[tipo].delete(s.id); dibujar(); };
-      c.appendChild(l);
-    });
+function crearSelectorStands(filtro){
+  filtro = filtro || '';
+  const c=document.getElementById('selStands'); c.innerHTML='';
+  STANDS.filter(s=>!filtro || s.nombre.toLowerCase().includes(filtro)).forEach(s=>{
+    const l=document.createElement('label');
+    const input=document.createElement('input');
+    input.type='checkbox';
+    input.checked=selStands.has(s.id);
+    input.onchange=e=>{ if(e.target.checked) selStands.add(s.id); else selStands.delete(s.id); actualizarContador(); dibujar(); };
+    l.appendChild(input);
+    l.appendChild(document.createTextNode(' '+s.nombre));
+    c.appendChild(l);
   });
+  actualizarContador();
 }
-function todosSel(tipo){ sel[tipo]=new Set(STANDS.map(s=>s.id)); const id=tipo==='barras'?'selBarras':tipo==='evolucion'?'selEvolucion':'selTorta'; document.querySelectorAll('#'+id+' input').forEach(i=>i.checked=true); dibujar(); }
-function ningunoSel(tipo){ sel[tipo].clear(); const id=tipo==='barras'?'selBarras':tipo==='evolucion'?'selEvolucion':'selTorta'; document.querySelectorAll('#'+id+' input').forEach(i=>i.checked=false); dibujar(); }
+function actualizarContador(){ document.getElementById('contadorStands').textContent = selStands.size + ' de ' + STANDS.length; }
+function todosSel(){ selStands=new Set(STANDS.map(s=>s.id)); crearSelectorStands(document.getElementById('buscarStandSel').value.toLowerCase()); dibujar(); }
+function ningunoSel(){ selStands.clear(); crearSelectorStands(document.getElementById('buscarStandSel').value.toLowerCase()); dibujar(); }
 
 async function cargar(){
   const rS = await fetch(API+'/api/sesiones',{headers:headers()});
@@ -157,28 +165,34 @@ async function cargar(){
   sesSel = new Set(sesiones.filter(s=>s.abierta).map(s=>s.nombre));
   if(sesSel.size===0) sesSel = new Set(sesiones.map(s=>s.nombre));
   const selSes = document.getElementById('selectSesiones');
-  selSes.innerHTML = sesiones.map(s=>`<option value="${s._id}">${s.nombre} ${s.abierta?'(abierta)':'(cerrada)'}</option>`).join('');
+  selSes.innerHTML = sesiones.map(s=>'<option value="'+s._id+'">'+s.nombre+' '+(s.abierta?'(abierta)':'(cerrada)')+'</option>').join('');
   const chk = document.getElementById('checkSesiones'); chk.innerHTML='';
   sesiones.forEach(s=>{
-    const l=document.createElement('label'); l.innerHTML=`<input type="checkbox" ${sesSel.has(s.nombre)?'checked':''}> ${s.nombre}`;
-    l.querySelector('input').onchange=e=>{ if(e.target.checked) sesSel.add(s.nombre); else sesSel.delete(s.nombre); cargarVotos(); };
+    const l=document.createElement('label');
+    const input=document.createElement('input');
+    input.type='checkbox';
+    input.checked=sesSel.has(s.nombre);
+    input.onchange=e=>{ if(e.target.checked) sesSel.add(s.nombre); else sesSel.delete(s.nombre); cargarVotos(); };
+    l.appendChild(input);
+    l.appendChild(document.createTextNode(' '+s.nombre));
     chk.appendChild(l);
   });
   await cargarVotos();
 }
 async function cargarVotos(){
-  const q = sesSel.size ? '?sesiones='+[...sesSel].map(encodeURIComponent).join(',') : '';
+  const q = sesSel.size ? '?sesiones='+Array.from(sesSel).map(encodeURIComponent).join(',') : '';
   const r = await fetch(API+'/api/graficos'+q,{headers:headers()});
   votos = await r.json();
   if(!Array.isArray(votos)) votos = [];
   dibujar();
 }
 function filtrados(){
-  const ciclo=norm(document.getElementById('fCiclo').value);
-  const esp=norm(document.getElementById('fEsp').value);
+  const ciclo=document.getElementById('fCiclo').value;
+  const esp=document.getElementById('fEsp').value;
   const buscar=document.getElementById('fBuscar').value.toLowerCase();
   return votos.filter(v=>{
     const s=standById[String(v.standId)]; if(!s) return false;
+    if(!selStands.has(s.id)) return false;
     if(ciclo!=='todos' && s.ciclo!==ciclo) return false;
     if(esp!=='todos' && s.esp!==esp) return false;
     if(buscar && !s.nombre.toLowerCase().includes(buscar)) return false;
@@ -187,7 +201,7 @@ function filtrados(){
 }
 function dibujar(){
   const f=filtrados();
-  const conteo={}; STANDS.forEach(s=>conteo[s.id]=0);
+  const conteo={}; STANDS.forEach(s=>{ conteo[s.id]=0; });
   f.forEach(v=>{ const id=String(v.standId); if(conteo[id]!==undefined) conteo[id]++; });
   const total=f.length;
   document.getElementById('kpiTotal').textContent=total;
@@ -195,20 +209,28 @@ function dibujar(){
   document.getElementById('kpiAbierta').textContent=abierta? f.filter(v=>v.sesion===abierta.nombre).length:0;
   document.getElementById('kpiStands').textContent=Object.values(conteo).filter(x=>x>0).length;
 
-  document.getElementById('tabla').innerHTML=STANDS.map(s=>{
+  document.getElementById('tabla').innerHTML=STANDS.filter(s=>selStands.has(s.id)).map(s=>{
     const v=conteo[s.id]; const pct=total?((v/total*100).toFixed(1)):'0.0';
-    return `<tr><td>${s.id}</td><td>${s.nombre}</td><td>${s.cicloRaw} / ${s.espRaw}</td><td>${v}</td><td>${pct}%</td></tr>`;
+    return '<tr><td>'+s.id+'</td><td>'+s.nombre+'</td><td>'+s.cicloRaw+' / '+s.espRaw+'</td><td>'+v+'</td><td>'+pct+'%</td></tr>';
   }).join('');
 
-  const bStands=STANDS.filter(s=>sel.barras.has(s.id));
+  const bStands=STANDS.filter(s=>selStands.has(s.id));
   if(chB) chB.destroy();
-  chB=new Chart(document.getElementById('chartBarras'),{type:'bar',data:{labels:bStands.map(s=>s.nombre),datasets:[{label:'Votos',data:bStands.map(s=>conteo[s.id]),backgroundColor:bStands.map((_,i)=>COLORS[i%COLORS.length])}]},options:{responsive:true,plugins:{legend:{display:false}}}});
+  chB=new Chart(document.getElementById('chartBarras'),{
+    type:'bar',
+    data:{
+      labels:bStands.map(s=>s.nombre),
+      datasets:[{label:'Votos',data:bStands.map(s=>conteo[s.id]),backgroundColor:bStands.map((s,i)=>COLORS[i%COLORS.length])}]
+    },
+    options:{responsive:true,scales:{y:{beginAtZero:true,ticks:{precision:0}}}}
+  });
 
   const intervalo=parseInt(document.getElementById('fIntervalo').value);
   const modo=document.getElementById('fEvol').value;
-  const eStands=STANDS.filter(s=>sel.evolucion.has(s.id));
-  const fOrd=[...f].sort((a,b)=>new Date(a.createdAt)-new Date(b.createdAt));
-  let buckets={}, labels=[];
+  const eStands=STANDS.filter(s=>selStands.has(s.id));
+  const fOrd=f.slice().sort((a,b)=>new Date(a.createdAt)-new Date(b.createdAt));
+  const buckets={};
+  const labels=[];
   fOrd.forEach(v=>{
     const d=new Date(v.createdAt);
     const b=new Date(Math.floor(d.getTime()/(intervalo*60000))*(intervalo*60000));
@@ -216,18 +238,37 @@ function dibujar(){
     if(!buckets[k]){ buckets[k]={}; labels.push(k); }
     buckets[k][String(v.standId)]=(buckets[k][String(v.standId)]||0)+1;
   });
-  labels=[...new Set(labels)].sort();
-  const datasetsE=eStands.map((s,idx)=>{ let acc=0; const data=labels.map(l=>{ const c=(buckets[l]&&buckets[l][s.id])||0; if(modo==='acumulada'){acc+=c; return acc;} return c; }); return {label:s.nombre,data,borderColor:COLORS[idx%COLORS.length],fill:false,tension:0.2}; });
+  labels.sort();
+  const datasetsE=eStands.map((s,idx)=>{
+    let acc=0;
+    const data=labels.map(l=>{
+      const c=(buckets[l] && buckets[l][s.id]) || 0;
+      if(modo==='acumulada'){ acc+=c; return acc; }
+      return c;
+    });
+    return {label:s.nombre,data:data,borderColor:COLORS[idx%COLORS.length],fill:false,tension:0.2};
+  });
   if(chE) chE.destroy();
-  chE=new Chart(document.getElementById('chartEvol'),{type:'line',data:{labels:labels,datasets:datasetsE},options:{responsive:true}});
+  chE=new Chart(document.getElementById('chartEvol'),{
+    type:'line',
+    data:{labels:labels,datasets:datasetsE},
+    options:{responsive:true,scales:{y:{beginAtZero:true,ticks:{precision:0}}}}
+  });
 
   const porEsp={};
-  f.filter(v=>sel.torta.has(String(v.standId))).forEach(v=>{
+  f.forEach(v=>{
     const s=standById[String(v.standId)]; if(!s) return;
     const k=s.espRaw||s.esp; porEsp[k]=(porEsp[k]||0)+1;
   });
   if(chT) chT.destroy();
-  chT=new Chart(document.getElementById('chartTorta'),{type:'pie',data:{labels:Object.keys(porEsp),datasets:[{data:Object.values(porEsp),backgroundColor:Object.keys(porEsp).map((_,i)=>COLORS[i%COLORS.length])}]},options:{responsive:true}});
+  chT=new Chart(document.getElementById('chartTorta'),{
+    type:'pie',
+    data:{
+      labels:Object.keys(porEsp),
+      datasets:[{data:Object.values(porEsp),backgroundColor:Object.keys(porEsp).map((k,i)=>COLORS[i%COLORS.length])}]
+    },
+    options:{responsive:true}
+  });
 }
 
 document.getElementById('btnAbrir').onclick=async()=>{
@@ -249,11 +290,12 @@ document.getElementById('btnBorrarSesion').onclick=async()=>{
 };
 document.getElementById('btnCSV').onclick=()=>{
   const f=filtrados(); let csv='stand,standId,sesion,fecha\n';
-  f.forEach(v=>{ const s=standById[String(v.standId)]; csv+=`"${s?s.nombre:''}",${v.standId},"${v.sesion||''}",${v.createdAt||''}\n`; });
+  f.forEach(v=>{ const s=standById[String(v.standId)]; csv+='"'+(s?s.nombre:'')+'",'+v.standId+',"'+(v.sesion||'')+'",'+(v.createdAt||'')+'\n'; });
   const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'})); a.download='graficos.csv'; a.click();
 };
-['fCiclo','fEsp','fIntervalo','fEvol'].forEach(id=>document.getElementById(id).onchange=dibujar);
+['fCiclo','fEsp','fIntervalo','fEvol'].forEach(id=>{ document.getElementById(id).onchange=dibujar; });
 document.getElementById('fBuscar').oninput=dibujar;
+document.getElementById('buscarStandSel').oninput=e=>crearSelectorStands(e.target.value.toLowerCase());
 
 (async()=>{ await cargarStands(); await cargar(); })();
 </script>
