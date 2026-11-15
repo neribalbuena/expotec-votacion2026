@@ -25,7 +25,6 @@ mongoose.connect(process.env.MONGO_URI)
   .then(() => console.log(' Mongo conectado UwU'))
   .catch(err => console.log(' Ohno Error Mongo:', err.message));
 
-
 // ===== SESIONES PARA GRAFICOS =====
 async function obtenerSesionParaVoto() {
   let abierta = await Sesion.findOne({ abierta: true }).sort({ inicio: -1 });
@@ -176,41 +175,34 @@ app.get('/api/sesiones', soloAdmin, async (req, res) => {
   res.json(await Sesion.find().sort({ inicio: 1 }));
 });
 
+// Alias para que ande con el graficos.html nuevo
+app.post('/api/sesiones', soloAdmin, async (req, res) => {
+  await Sesion.updateMany({ abierta: true }, { abierta: false, fin: new Date() });
+  const s = await Sesion.create({ nombre: req.body.nombre, abierta: true, inicio: new Date() });
+  res.json(s);
+});
+
+app.post('/api/sesiones/:id/cerrar', soloAdmin, async (req, res) => {
+  const s = await Sesion.findByIdAndUpdate(req.params.id, { abierta: false, fin: new Date() }, { new: true });
+  res.json(s);
+});
+
+// BORRAR SESION + SUS VOTOS - para pruebas
+app.delete('/api/sesiones/:id', soloAdmin, async (req, res) => {
+  const s = await Sesion.findById(req.params.id);
+  if (!s) return res.status(404).json({ message: 'No existe' });
+  await Vote.deleteMany({ sesion: s.nombre });
+  await Sesion.findByIdAndDelete(req.params.id);
+  res.json({ ok: true });
+});
+
 app.get('/api/graficos', soloAdmin, async (req, res) => {
   const sesionesFiltro = (req.query.sesiones || '').split(',').filter(Boolean);
-  const intervalo = parseInt(req.query.intervalo || '30');
-  const modo = req.query.modo || 'acumulado';
-  const filtroVotos = sesionesFiltro.length ? { sesion: { $in: sesionesFiltro } } : {};
-  const votos = await Vote.find(filtroVotos).lean();
-  const stands = await Stand.find().lean();
-  const porStand = {};
-  votos.forEach(v => { porStand[v.standId] = (porStand[v.standId] || 0) + 1; });
-  const standsConVotos = stands.map(s => ({ ...s, votos: porStand[s.standId] || 0 }));
-  const porEsp = {};
-  standsConVotos.forEach(s => { const k = s.especialidad || 'basico'; porEsp[k] = (porEsp[k] || 0) + s.votos; });
-  const porEspecialidad = Object.entries(porEsp).map(([ _id, total ]) => ({ _id, total }));
-  const bucketMs = intervalo * 60 * 1000;
-  const buckets = {};
-  votos.forEach(v => {
-    const t = new Date(v.createdAt).getTime();
-    const b = Math.floor(t / bucketMs) * bucketMs;
-    const label = new Date(b).toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' });
-    if (!buckets[label]) buckets[label] = {};
-    buckets[label][v.standId] = (buckets[label][v.standId] || 0) + 1;
-  });
-  const labelsOrdenados = Object.keys(buckets).sort();
-  const topStands = [...standsConVotos].sort((a,b)=>b.votos-a.votos).slice(0,10);
-  const series = topStands.map(s => {
-    let acum = 0;
-    const data = labelsOrdenados.map(l => {
-      const n = buckets[l][s.standId] || 0;
-      if (modo === 'acumulado') { acum += n; return acum; }
-      return n;
-    });
-    return { nombre: s.nombre, data };
-  });
-  res.json({ totales: { votosFiltrados: votos.length }, stands: standsConVotos, porEspecialidad, labels: labelsOrdenados, series, evolucion: [], sesionActualVotos: votos.length });
+  const filtro = sesionesFiltro.length ? { sesion: { $in: sesionesFiltro } } : {};
+  const votos = await Vote.find(filtro).sort({ createdAt: 1 }).lean();
+  res.json(votos);
 });
 
 const PORT = process.env.PORT || 3000;
+
 app.listen(PORT, () => console.log('Backend en http://localhost:' + PORT));

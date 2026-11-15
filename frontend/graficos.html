@@ -4,204 +4,258 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Gráficos - Expotec 2026</title>
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <style>
-body{font-family:system-ui,sans-serif;margin:0;background:#f4f4f4;color:#111}
-header{background:#111;color:#fff;padding:14px 18px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px}
-main{max-width:1200px;margin:auto;padding:16px}
-.card{background:#fff;border-radius:12px;padding:16px;margin-bottom:16px;box-shadow:0 2px 8px rgba(0,0,0,.06)}
-.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
-input,select,button{padding:10px 12px;border-radius:8px;border:1px solid #ddd;font-size:15px}
-button{background:#111;color:#fff;border:0;cursor:pointer}
-button.sec{background:#eee;color:#111}
-button.activo{background:#2563eb}
-.pill{display:inline-block;padding:6px 10px;border-radius:999px;background:#eee;font-size:13px}
-.pill.abierta{background:#dcfce7}
-.pill.cerrada{background:#fee2e2}
-.kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
-.kpis b{font-size:28px;display:block}
-canvas{width:100%!important;max-height:420px}
-table{width:100%;border-collapse:collapse;font-size:14px}
-th,td{padding:8px;border-bottom:1px solid #eee;text-align:left}
-#login{max-width:360px;margin:60px auto;background:#fff;padding:20px;border-radius:12px}
-#login input{width:100%;box-sizing:border-box;margin-bottom:10px}
-#login button{width:100%}
-label{font-size:14px;display:inline-flex;gap:6px;align-items:center;background:#f8f8f8;padding:6px 10px;border-radius:999px;margin:3px}
-@media(max-width:700px){.kpis{grid-template-columns:1fr}}
+  body{font-family:Arial,sans-serif;background:#eef1f5;margin:0;padding:0}
+  header{background:#1e2a44;color:#fff;padding:16px 20px;display:flex;justify-content:space-between;align-items:center}
+  .wrap{max-width:1100px;margin:0 auto;padding:16px}
+  .card{background:#fff;border-radius:12px;padding:16px;margin-bottom:16px;box-shadow:0 2px 8px rgba(0,0,0,.06)}
+  .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+  input,select,button{padding:9px 10px;border-radius:8px;border:1px solid #ddd;font-size:14px}
+  button{cursor:pointer;background:#1e2a44;color:#fff;border:0}
+  button.light{background:#eef1f5;color:#111}
+  button.danger{background:#c0392b}
+  .kpi{font-size:28px;font-weight:700}
+  .muted{color:#666;font-size:13px}
+  .sel{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+  .sel label{background:#f2f4f7;padding:5px 8px;border-radius:20px;font-size:12px;cursor:pointer}
+  table{width:100%;border-collapse:collapse;font-size:14px}
+  th,td{padding:8px;border-bottom:1px solid #eee;text-align:left}
+  canvas{max-height:380px}
 </style>
 </head>
 <body>
-<div id="login">
-  <h3>Panel Gráficos - Expotec</h3>
-  <input type="password" id="clave" placeholder="Clave de administrador">
-  <button id="btn-login">Ingresar</button>
-  <p id="error-msg" style="color:red"></p>
-</div>
+<header><b>Gráficos - Expotec 2026</b><a href="index.html" style="color:#fff">Volver</a></header>
+<div class="wrap">
 
-<div id="panel" hidden>
-<header>
-  <b>Gráficos - Expotec 2026</b>
-  <span id="estado-sesion" class="pill">Cargando...</span>
-</header>
-<main>
   <div class="card">
-    <h3 style="margin-top:0">Sesiones</h3>
-    <p style="color:#666;font-size:14px">El tiempo empieza cuando abrís la sesión. Si votan sin sesión abierta, el voto va a la última sesión que se abrió.</p>
+    <h2>Sesiones</h2>
+    <p class="muted">El tiempo empieza cuando abrís la sesión. Si votan sin sesión abierta, el voto va a la última sesión que se abrió.</p>
     <div class="row">
-      <input id="nombre-sesion" placeholder="Ej: Dia 1" style="flex:1;min-width:160px">
-      <button id="btn-abrir">ABRIR SESIÓN</button>
-      <button id="btn-cerrar" class="sec">CERRAR SESIÓN</button>
-      <button id="btn-actualizar" class="sec">Actualizar</button>
+      <input id="nombreSesion" placeholder="Ej: Día 1" style="flex:1;min-width:180px">
+      <button id="btnAbrir">ABRIR SESIÓN</button>
+      <button id="btnCerrar" class="light">CERRAR SESIÓN</button>
+      <button id="btnActualizar" class="light">Actualizar</button>
     </div>
-    <div id="lista-sesiones" style="margin-top:12px"></div>
-  </div>
-
-  <div class="card kpis">
-    <div><b id="k-total">0</b><span>Total filtrado</span></div>
-    <div><b id="k-sesion">0</b><span>Votos sesión abierta</span></div>
-    <div><b id="k-stands">0</b><span>Stands con votos</span></div>
+    <div class="row" style="margin-top:10px">
+      <select id="selectSesiones" style="flex:1"></select>
+      <button id="btnBorrarSesion" class="danger">Borrar sesión seleccionada + sus votos</button>
+    </div>
+    <p class="muted">Ojo: borrar elimina la sesión y TODOS los votos de esa sesión. Usalo solo para pruebas.</p>
+    <div class="row" style="margin-top:12px">
+      <div><div class="kpi" id="kpiTotal">0</div><div class="muted">Total filtrado</div></div>
+      <div><div class="kpi" id="kpiAbierta">0</div><div class="muted">Votos sesión abierta</div></div>
+      <div><div class="kpi" id="kpiStands">0</div><div class="muted">Stands con votos</div></div>
+    </div>
   </div>
 
   <div class="card">
-    <h3 style="margin-top:0">Filtros</h3>
-    <div><b>Sesiones para ver:</b><br><span id="f-sesiones"></span></div>
-    <div class="row" style="margin-top:12px">
-      <select id="f-ciclo"><option value="">Todos los ciclos</option><option value="basico">Ciclo básico</option><option value="superior">Ciclo superior</option></select>
-      <select id="f-esp"><option value="">Todas las especialidades</option><option value="programacion">Programación</option><option value="quimica">Química</option><option value="electromecanica">Electromecánica</option></select>
-      <select id="f-interval"><option value="30">Cada 30 min</option><option value="5">Cada 5 min</option><option value="15">Cada 15 min</option><option value="60">Cada 1 hora</option></select>
-      <select id="f-modo"><option value="acumulado">Evolución acumulada</option><option value="nuevos">Votos nuevos por intervalo</option></select>
-      <input id="f-texto" placeholder="Buscar stand..." style="flex:1">
-      <button id="btn-csv" class="sec">Exportar CSV</button>
+    <h3>Filtros</h3>
+    <p><b>Sesiones para ver:</b></p>
+    <div id="checkSesiones" class="sel"></div>
+    <div class="row">
+      <select id="fCiclo"><option value="todos">Todos los ciclos</option><option value="básico">Básico</option><option value="basico">Básico</option><option value="superior">Superior</option></select>
+      <select id="fEsp"><option value="todos">Todas las especialidades</option><option value="Electromecánica">Electromecánica</option><option value="electromecanica">Electromecánica</option><option value="Química">Química</option><option value="quimica">Química</option><option value="Básico">Básico</option><option value="basico">Básico</option><option value="Programación">Programación</option><option value="programacion">Programación</option></select>
+      <select id="fIntervalo"><option value="30">Cada 30 min</option><option value="15">Cada 15 min</option><option value="60">Cada 60 min</option></select>
+      <select id="fEvol"><option value="acumulada">Evolución acumulada</option><option value="intervalo">Evolución por intervalo</option></select>
+      <input id="fBuscar" placeholder="Buscar stand..." style="flex:1">
+      <button id="btnCSV" class="light">Exportar CSV</button>
     </div>
   </div>
 
-  <div class="card"><h3>Ranking por stand - Barras</h3><canvas id="chart-barras"></canvas></div>
-  <div class="card"><h3>Evolución en el tiempo - desde que abriste la sesión</h3><canvas id="chart-linea"></canvas></div>
-  <div class="card"><h3>Torta por especialidad</h3><canvas id="chart-torta"></canvas></div>
+  <div class="card">
+    <h3>Ranking por stand - Barras</h3>
+    <div><b>Stands a mostrar en Barras:</b> <button class="light" onclick="todosSel('barras')">Todos</button> <button class="light" onclick="ningunoSel('barras')">Ninguno</button></div>
+    <div id="selBarras" class="sel"></div>
+    <canvas id="chartBarras"></canvas>
+  </div>
+
+  <div class="card">
+    <h3>Evolución en el tiempo - desde que abriste la sesión</h3>
+    <div><b>Stands a mostrar en Evolución:</b> <button class="light" onclick="todosSel('evolucion')">Todos</button> <button class="light" onclick="ningunoSel('evolucion')">Ninguno</button></div>
+    <div id="selEvolucion" class="sel"></div>
+    <canvas id="chartEvol"></canvas>
+  </div>
+
+  <div class="card">
+    <h3>Torta por especialidad</h3>
+    <p class="muted">La torta también respeta: ciclo, especialidad, sesiones y stands tildados acá abajo.</p>
+    <div><b>Stands a mostrar en Torta:</b> <button class="light" onclick="todosSel('torta')">Todos</button> <button class="light" onclick="ningunoSel('torta')">Ninguno</button></div>
+    <div id="selTorta" class="sel"></div>
+    <canvas id="chartTorta"></canvas>
+  </div>
 
   <div class="card">
     <h3>Tabla detalle</h3>
     <table><thead><tr><th>#</th><th>Stand</th><th>Ciclo / Esp.</th><th>Votos</th><th>%</th></tr></thead><tbody id="tabla"></tbody></table>
   </div>
-  <p id="actualizado" style="color:#888;font-size:13px"></p>
-</main>
 </div>
 
 <script>
 const API = 'https://expotec-votacion2026.onrender.com';
-const ESP = { programacion:'Programación', quimica:'Química', electromecanica:'Electromecánica' };
-let clave = sessionStorage.getItem('expotec_admin') || '';
-let sesiones = [], datos = null, seleccionSesiones = new Set();
-let chartB=null, chartL=null, chartT=null;
+let adminKey = localStorage.getItem('adminKey') || '';
+if(!adminKey){ adminKey = prompt('Clave admin:') || ''; localStorage.setItem('adminKey', adminKey); }
+const headers = () => ({ 'x-admin-key': adminKey, 'Content-Type': 'application/json' });
 
-function headers(){ return { 'x-admin-key': clave }; }
+let STANDS = [];
+let standById = {};
+const COLORS = ['#2563eb','#dc2626','#059669','#f59e0b','#7c3aed','#db2777','#0891b2','#65a30d','#ea580c','#475569','#be123c','#0d9488','#a16207','#4338ca','#c026d3'];
+const norm = s => (s||'').toString().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
 
-async function login(c){
-  clave = c || document.getElementById('clave').value.trim();
-  if(!clave) return;
-  const r = await fetch(API + '/api/admin/resultados', { headers: headers() });
-  if(r.status===401){ document.getElementById('error-msg').textContent='Clave incorrecta'; return; }
-  if(!r.ok){ document.getElementById('error-msg').textContent='No se pudo conectar'; return; }
-  sessionStorage.setItem('expotec_admin', clave);
-  document.getElementById('login').hidden = true;
-  document.getElementById('panel').hidden = false;
-  await cargarTodo();
-  setInterval(cargarTodo, 5000);
-}
+let sesiones = [], votos = [], sesSel = new Set();
+let sel = { barras:new Set(), evolucion:new Set(), torta:new Set() };
+let chB, chE, chT;
 
-async function cargarTodo(){
+async function cargarStands(){
   try{
-    const [rs, rg] = await Promise.all([
-      fetch(API + '/api/sesiones', { headers: headers() }),
-      fetch(API + '/api/graficos?sesiones=' + encodeURIComponent([...seleccionSesiones].join(',')) + '&intervalo=' + document.getElementById('f-interval').value + '&modo=' + document.getElementById('f-modo').value, { headers: headers() })
-    ]);
-    sesiones = await rs.json();
-    datos = await rg.json();
-    renderSesiones(); renderGraficos();
-    document.getElementById('actualizado').textContent = 'Actualizado: ' + new Date().toLocaleTimeString('es-AR');
-  }catch(e){ console.log(e); }
+    const r = await fetch(API+'/api/stands');
+    const lista = await r.json();
+    STANDS = lista.map(s=>({ id:String(s.id), nombre:s.nombre, ciclo:norm(s.ciclo), esp:norm(s.especialidad), cicloRaw:s.ciclo, espRaw:s.especialidad }));
+  }catch(e){
+    STANDS = [
+      {id:'1',nombre:'Stand 1 - Termotanques solares',ciclo:'superior',esp:'electromecanica',cicloRaw:'superior',espRaw:'Electromecánica'},
+      {id:'2',nombre:'Stand 2 - Sistemas fotovoltaico',ciclo:'superior',esp:'electromecanica',cicloRaw:'superior',espRaw:'Electromecánica'},
+      {id:'3',nombre:'Stand 3 - El mate',ciclo:'basico',esp:'basico',cicloRaw:'básico',espRaw:'Básico'},
+      {id:'4',nombre:'Stand 4 - La Ruta de los Lácteos',ciclo:'superior',esp:'quimica',cicloRaw:'superior',espRaw:'Química'},
+      {id:'5',nombre:'Stand 5 - Barrio Químico',ciclo:'superior',esp:'quimica',cicloRaw:'superior',espRaw:'Química'},
+      {id:'6',nombre:'Stand 6 - Dulces, Amargos y Aromáticos',ciclo:'superior',esp:'quimica',cicloRaw:'superior',espRaw:'Química'},
+      {id:'7',nombre:'Stand 7 - Monstruos de papel',ciclo:'superior',esp:'quimica',cicloRaw:'superior',espRaw:'Química'},
+      {id:'8',nombre:'Stand 8 - Chemical Formulas',ciclo:'basico',esp:'basico',cicloRaw:'básico',espRaw:'Básico'},
+      {id:'9',nombre:'Stand 9 - Prototipos en impresión 3D',ciclo:'superior',esp:'electromecanica',cicloRaw:'superior',espRaw:'Electromecánica'},
+      {id:'10',nombre:'Stand 10 - Un crimen en el laboratorio',ciclo:'superior',esp:'quimica',cicloRaw:'superior',espRaw:'Química'},
+      {id:'11',nombre:'Stand 11 - Cosmética química',ciclo:'superior',esp:'quimica',cicloRaw:'superior',espRaw:'Química'},
+      {id:'12',nombre:'Stand 12 - ECO TINTE',ciclo:'basico',esp:'basico',cicloRaw:'básico',espRaw:'Básico'},
+      {id:'13',nombre:'Stand 13 - La Tiza',ciclo:'basico',esp:'basico',cicloRaw:'básico',espRaw:'Básico'},
+      {id:'14',nombre:'Stand 14 - La Química es belza',ciclo:'basico',esp:'basico',cicloRaw:'básico',espRaw:'Básico'},
+      {id:'15',nombre:'Stand 15 - ELMOCHILERO CIENTÍFICO',ciclo:'superior',esp:'quimica',cicloRaw:'superior',espRaw:'Química'},
+    ];
+  }
+  standById = {}; STANDS.forEach(s=>standById[s.id]=s);
+  sel.barras = new Set(STANDS.map(s=>s.id));
+  sel.evolucion = new Set(STANDS.map(s=>s.id));
+  sel.torta = new Set(STANDS.map(s=>s.id));
+  crearSelectores();
 }
 
-function renderSesiones(){
-  const abierta = sesiones.find(s=>s.abierta);
-  const el = document.getElementById('estado-sesion');
-  el.textContent = abierta ? 'Sesión abierta: ' + abierta.nombre : (sesiones.length ? 'Sin sesión abierta, los votos van a: ' + sesiones[sesiones.length-1].nombre : 'Sin sesión');
-  el.className = 'pill ' + (abierta ? 'abierta' : 'cerrada');
-  if(!seleccionSesiones.size && sesiones.length) sesiones.forEach(s=>seleccionSesiones.add(s.nombre));
-  document.getElementById('f-sesiones').innerHTML = '';
-  document.getElementById('lista-sesiones').innerHTML = '';
+function crearSelectores(){
+  [['barras','selBarras'],['evolucion','selEvolucion'],['torta','selTorta']].forEach(([tipo,dom])=>{
+    const c=document.getElementById(dom); c.innerHTML='';
+    STANDS.forEach(s=>{
+      const l=document.createElement('label');
+      l.innerHTML=`<input type="checkbox" checked> ${s.nombre}`;
+      l.querySelector('input').onchange=e=>{ if(e.target.checked) sel[tipo].add(s.id); else sel[tipo].delete(s.id); dibujar(); };
+      c.appendChild(l);
+    });
+  });
+}
+function todosSel(tipo){ sel[tipo]=new Set(STANDS.map(s=>s.id)); const id=tipo==='barras'?'selBarras':tipo==='evolucion'?'selEvolucion':'selTorta'; document.querySelectorAll('#'+id+' input').forEach(i=>i.checked=true); dibujar(); }
+function ningunoSel(tipo){ sel[tipo].clear(); const id=tipo==='barras'?'selBarras':tipo==='evolucion'?'selEvolucion':'selTorta'; document.querySelectorAll('#'+id+' input').forEach(i=>i.checked=false); dibujar(); }
+
+async function cargar(){
+  const rS = await fetch(API+'/api/sesiones',{headers:headers()});
+  sesiones = await rS.json();
+  sesSel = new Set(sesiones.filter(s=>s.abierta).map(s=>s.nombre));
+  if(sesSel.size===0) sesSel = new Set(sesiones.map(s=>s.nombre));
+  const selSes = document.getElementById('selectSesiones');
+  selSes.innerHTML = sesiones.map(s=>`<option value="${s._id}">${s.nombre} ${s.abierta?'(abierta)':'(cerrada)'}</option>`).join('');
+  const chk = document.getElementById('checkSesiones'); chk.innerHTML='';
   sesiones.forEach(s=>{
-    const lab = document.createElement('label');
-    const cb = document.createElement('input'); cb.type='checkbox'; cb.checked=seleccionSesiones.has(s.nombre);
-    cb.onchange=()=>{ cb.checked ? seleccionSesiones.add(s.nombre) : seleccionSesiones.delete(s.nombre); cargarTodo(); };
-    lab.append(cb, document.createTextNode(s.nombre + (s.abierta?' ● abierta':'')));
-    document.getElementById('f-sesiones').appendChild(lab);
-    const d = document.createElement('div'); d.className='pill'; d.style.margin='3px';
-    d.textContent = s.nombre + ' | Inicio: ' + new Date(s.inicio).toLocaleString('es-AR') + (s.fin ? ' | Fin: ' + new Date(s.fin).toLocaleString('es-AR') : ' | abierta');
-    document.getElementById('lista-sesiones').appendChild(d);
+    const l=document.createElement('label'); l.innerHTML=`<input type="checkbox" ${sesSel.has(s.nombre)?'checked':''}> ${s.nombre}`;
+    l.querySelector('input').onchange=e=>{ if(e.target.checked) sesSel.add(s.nombre); else sesSel.delete(s.nombre); cargarVotos(); };
+    chk.appendChild(l);
   });
-  document.getElementById('k-sesion').textContent = abierta ? (datos?.sesionActualVotos || 0) : 0;
+  await cargarVotos();
 }
-
-function renderGraficos(){
-  if(!datos) return;
-  const ciclo = document.getElementById('f-ciclo').value;
-  const esp = document.getElementById('f-esp').value;
-  const txt = document.getElementById('f-texto').value.toLowerCase().trim();
-  let stands = datos.stands.filter(s => (!ciclo||s.ciclo===ciclo) && (!esp||s.especialidad===esp) && (!txt||(s.nombre+' '+s.curso).toLowerCase().includes(txt)));
-  stands = [...stands].sort((a,b)=>b.votos-a.votos).slice(0,15);
-  document.getElementById('k-total').textContent = datos.totales?.votosFiltrados ?? stands.reduce((a,s)=>a+s.votos,0);
-  document.getElementById('k-stands').textContent = stands.filter(s=>s.votos>0).length;
-
-  if(chartB) chartB.destroy();
-  chartB = new Chart(document.getElementById('chart-barras'), { type:'bar', data:{ labels: stands.map(s=>s.nombre), datasets:[{ data: stands.map(s=>s.votos), backgroundColor:'#2563eb' }] }, options:{ indexAxis:'y', plugins:{ legend:{ display:false } } } });
-
-  if(chartL) chartL.destroy();
-  // datos.evolucion = [{ label:'10:30', standId, votos }] ya viene agrupado por intervalo desde inicio de sesión
-  const labels = [...new Set(datos.evolucion.map(e=>e.label))];
-  const porStand = {};
-  datos.evolucion.forEach(e=>{ if(!porStand[e.nombre]) porStand[e.nombre]=[]; });
-  // simplificado: si el backend manda series, las usamos
-  const datasets = (datos.series || []).slice(0,10).map((s,i)=>({ label:s.nombre, data:s.data, borderColor:['#2563eb','#dc2626','#16a34a','#f59e0b','#7c3aed','#0891b2'][i%6], tension:.3, fill:false }));
-  chartL = new Chart(document.getElementById('chart-linea'), { type:'line', data:{ labels: datos.labels || labels, datasets }, options:{ plugins:{ legend:{ display:true } } } });
-
-  if(chartT) chartT.destroy();
-  const torta = datos.porEspecialidad || [];
-  chartT = new Chart(document.getElementById('chart-torta'), { type:'pie', data:{ labels: torta.map(t=>ESP[t._id]||t._id||'Básico'), datasets:[{ data: torta.map(t=>t.total), backgroundColor:['#2563eb','#16a34a','#f59e0b','#7c3aed'] }] } });
-
-  const tbody = document.getElementById('tabla'); tbody.innerHTML='';
-  const total = stands.reduce((a,s)=>a+s.votos,0) || 1;
-  stands.forEach((s,i)=>{
-    const tr = document.createElement('tr');
-    tr.innerHTML = `<td>${i+1}</td><td>${s.nombre}</td><td>${s.ciclo} / ${ESP[s.especialidad]||'Básico'}</td><td>${s.votos}</td><td>${(s.votos/total*100).toFixed(1)}%</td>`;
-    tbody.appendChild(tr);
+async function cargarVotos(){
+  const q = sesSel.size ? '?sesiones='+[...sesSel].map(encodeURIComponent).join(',') : '';
+  const r = await fetch(API+'/api/graficos'+q,{headers:headers()});
+  votos = await r.json();
+  if(!Array.isArray(votos)) votos = [];
+  dibujar();
+}
+function filtrados(){
+  const ciclo=norm(document.getElementById('fCiclo').value);
+  const esp=norm(document.getElementById('fEsp').value);
+  const buscar=document.getElementById('fBuscar').value.toLowerCase();
+  return votos.filter(v=>{
+    const s=standById[String(v.standId)]; if(!s) return false;
+    if(ciclo!=='todos' && s.ciclo!==ciclo) return false;
+    if(esp!=='todos' && s.esp!==esp) return false;
+    if(buscar && !s.nombre.toLowerCase().includes(buscar)) return false;
+    return true;
   });
 }
+function dibujar(){
+  const f=filtrados();
+  const conteo={}; STANDS.forEach(s=>conteo[s.id]=0);
+  f.forEach(v=>{ const id=String(v.standId); if(conteo[id]!==undefined) conteo[id]++; });
+  const total=f.length;
+  document.getElementById('kpiTotal').textContent=total;
+  const abierta=sesiones.find(s=>s.abierta);
+  document.getElementById('kpiAbierta').textContent=abierta? f.filter(v=>v.sesion===abierta.nombre).length:0;
+  document.getElementById('kpiStands').textContent=Object.values(conteo).filter(x=>x>0).length;
 
-async function abrir(){
-  const nombre = document.getElementById('nombre-sesion').value.trim();
-  if(!nombre) return alert('Escribí un nombre, ej: Dia 1');
-  await fetch(API + '/api/sesiones/abrir', { method:'POST', headers:{ ...headers(), 'Content-Type':'application/json' }, body: JSON.stringify({ nombre }) });
-  document.getElementById('nombre-sesion').value=''; await cargarTodo();
+  document.getElementById('tabla').innerHTML=STANDS.map(s=>{
+    const v=conteo[s.id]; const pct=total?((v/total*100).toFixed(1)):'0.0';
+    return `<tr><td>${s.id}</td><td>${s.nombre}</td><td>${s.cicloRaw} / ${s.espRaw}</td><td>${v}</td><td>${pct}%</td></tr>`;
+  }).join('');
+
+  const bStands=STANDS.filter(s=>sel.barras.has(s.id));
+  if(chB) chB.destroy();
+  chB=new Chart(document.getElementById('chartBarras'),{type:'bar',data:{labels:bStands.map(s=>s.nombre),datasets:[{label:'Votos',data:bStands.map(s=>conteo[s.id]),backgroundColor:bStands.map((_,i)=>COLORS[i%COLORS.length])}]},options:{responsive:true,plugins:{legend:{display:false}}}});
+
+  const intervalo=parseInt(document.getElementById('fIntervalo').value);
+  const modo=document.getElementById('fEvol').value;
+  const eStands=STANDS.filter(s=>sel.evolucion.has(s.id));
+  const fOrd=[...f].sort((a,b)=>new Date(a.createdAt)-new Date(b.createdAt));
+  let buckets={}, labels=[];
+  fOrd.forEach(v=>{
+    const d=new Date(v.createdAt);
+    const b=new Date(Math.floor(d.getTime()/(intervalo*60000))*(intervalo*60000));
+    const k=b.toLocaleTimeString('es-AR',{hour:'2-digit',minute:'2-digit'});
+    if(!buckets[k]){ buckets[k]={}; labels.push(k); }
+    buckets[k][String(v.standId)]=(buckets[k][String(v.standId)]||0)+1;
+  });
+  labels=[...new Set(labels)].sort();
+  const datasetsE=eStands.map((s,idx)=>{ let acc=0; const data=labels.map(l=>{ const c=(buckets[l]&&buckets[l][s.id])||0; if(modo==='acumulada'){acc+=c; return acc;} return c; }); return {label:s.nombre,data,borderColor:COLORS[idx%COLORS.length],fill:false,tension:0.2}; });
+  if(chE) chE.destroy();
+  chE=new Chart(document.getElementById('chartEvol'),{type:'line',data:{labels:labels,datasets:datasetsE},options:{responsive:true}});
+
+  const porEsp={};
+  f.filter(v=>sel.torta.has(String(v.standId))).forEach(v=>{
+    const s=standById[String(v.standId)]; if(!s) return;
+    const k=s.espRaw||s.esp; porEsp[k]=(porEsp[k]||0)+1;
+  });
+  if(chT) chT.destroy();
+  chT=new Chart(document.getElementById('chartTorta'),{type:'pie',data:{labels:Object.keys(porEsp),datasets:[{data:Object.values(porEsp),backgroundColor:Object.keys(porEsp).map((_,i)=>COLORS[i%COLORS.length])}]},options:{responsive:true}});
 }
-async function cerrar(){
-  await fetch(API + '/api/sesiones/cerrar', { method:'POST', headers: headers() });
-  await cargarTodo();
-}
-function exportar(){
-  if(!datos) return;
-  let csv = 'Stand,Ciclo,Especialidad,Votos\n';
-  datos.stands.forEach(s=> csv += `"${s.nombre}",${s.ciclo},${s.especialidad||''},${s.votos}\n`);
-  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type:'text/csv' })); a.download='graficos.csv'; a.click();
-}
-document.getElementById('btn-login').onclick = ()=>login();
-document.getElementById('btn-abrir').onclick = abrir;
-document.getElementById('btn-cerrar').onclick = cerrar;
-document.getElementById('btn-actualizar').onclick = cargarTodo;
-document.getElementById('btn-csv').onclick = exportar;
-['f-ciclo','f-esp','f-interval','f-modo','f-texto'].forEach(id=> document.getElementById(id).addEventListener('input', cargarTodo));
-document.getElementById('clave').addEventListener('keydown', e=>{ if(e.key==='Enter') login(); });
-if(clave) login(clave);
+
+document.getElementById('btnAbrir').onclick=async()=>{
+  const nombre=document.getElementById('nombreSesion').value.trim(); if(!nombre) return alert('Poné un nombre, ej: Día 1');
+  const r=await fetch(API+'/api/sesiones',{method:'POST',headers:headers(),body:JSON.stringify({nombre})});
+  if(!r.ok) return alert('No se pudo abrir la sesión');
+  document.getElementById('nombreSesion').value=''; cargar();
+};
+document.getElementById('btnCerrar').onclick=async()=>{
+  const id=document.getElementById('selectSesiones').value; if(!id) return alert('Elegí una sesión');
+  await fetch(API+'/api/sesiones/'+id+'/cerrar',{method:'POST',headers:headers()}); cargar();
+};
+document.getElementById('btnActualizar').onclick=cargar;
+document.getElementById('btnBorrarSesion').onclick=async()=>{
+  const id=document.getElementById('selectSesiones').value; if(!id) return alert('Elegí una sesión primero');
+  if(!confirm('¿Borrar esta sesión y TODOS sus votos? No se puede deshacer.')) return;
+  const r=await fetch(API+'/api/sesiones/'+id,{method:'DELETE',headers:headers()});
+  if(r.ok){ alert('Sesión de prueba borrada'); cargar(); } else alert('No se pudo borrar');
+};
+document.getElementById('btnCSV').onclick=()=>{
+  const f=filtrados(); let csv='stand,standId,sesion,fecha\n';
+  f.forEach(v=>{ const s=standById[String(v.standId)]; csv+=`"${s?s.nombre:''}",${v.standId},"${v.sesion||''}",${v.createdAt||''}\n`; });
+  const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'})); a.download='graficos.csv'; a.click();
+};
+['fCiclo','fEsp','fIntervalo','fEvol'].forEach(id=>document.getElementById(id).onchange=dibujar);
+document.getElementById('fBuscar').oninput=dibujar;
+
+(async()=>{ await cargarStands(); await cargar(); })();
 </script>
 </body>
 </html>
