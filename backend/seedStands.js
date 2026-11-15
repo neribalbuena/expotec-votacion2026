@@ -84,6 +84,7 @@ const STANDS = [
   { standId: '75', nombre: 'Stand 75 : Velador ', curso: '2do 1ra', ciclo: 'basico' },
   { standId: '76', nombre: 'Stand 76 : SISTEMAS DE FRENO', curso: '6to 2da', ciclo: 'superior', especialidad: 'electromecanica' },
   { standId: '77', nombre: 'Stand 77 : Velador CC', curso: '1ro 5ta, 1ro 7ma', ciclo: 'basico' },
+  { standId: '78', nombre: 'Stand 78 : Varios', curso: '5to 2da', ciclo: 'superior', especialidad: 'electromecanica'}
 ];
 (async () => {
   await mongoose.connect(process.env.MONGO_URI);
