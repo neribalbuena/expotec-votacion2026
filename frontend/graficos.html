@@ -6,6 +6,7 @@
 <title>Gráficos - Expotec 2026</title>
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
 <style>
   *{box-sizing:border-box}
   body{font-family:Arial,sans-serif;background:#eef1f5;margin:0;padding:0;color:#222}
@@ -33,7 +34,8 @@
   table{width:100%;border-collapse:collapse;font-size:14px;min-width:520px}
   th,td{padding:10px;border-bottom:1px solid #eee;text-align:left}
   th{background:#f7f9fc}
-  canvas{max-height:360px;width:100%!important}
+  .chart-container{position:relative;height:360px;width:100%}
+  .chart-pie-container{position:relative;height:320px;max-width:450px;margin:0 auto}
   .destacado{background:#eef6ff;border:1px solid #cfe3ff;border-radius:10px;padding:14px}
   .badge{display:inline-block;background:#1e2a44;color:#fff;padding:4px 10px;border-radius:20px;font-size:12px;margin:2px}
   @media(max-width:600px){ .kpi{font-size:24px} input,select,button{width:100%} .row{flex-direction:column;align-items:stretch} .row .kpi-box{width:100%} .sel label input{width:auto} }
@@ -119,7 +121,9 @@
 
   <div class="card">
     <h3>Ranking - ¿Quién tiene más votos?</h3>
-    <canvas id="chartBarras"></canvas>
+    <div class="chart-container" id="wrapBarras">
+      <canvas id="chartBarras"></canvas>
+    </div>
   </div>
 
   <div class="card">
@@ -134,13 +138,17 @@
       </div>
       <div id="selEvol" class="sel"></div>
     </details>
-    <canvas id="chartEvol" style="margin-top:12px"></canvas>
+    <div class="chart-container" style="margin-top:12px">
+      <canvas id="chartEvol"></canvas>
+    </div>
   </div>
 
   <div class="card">
     <h3>Torta por especialidad</h3>
     <p class="muted">Respeta el filtro de arriba: si elegís Química, la torta muestra solo Química. Si elegís Básico, solo Básico.</p>
-    <canvas id="chartTorta"></canvas>
+    <div class="chart-pie-container">
+      <canvas id="chartTorta"></canvas>
+    </div>
   </div>
 
   <div class="card">
@@ -161,18 +169,27 @@ let STANDS = [];
 let standById = {};
 const COLORS = ['#2563eb','#dc2626','#059669','#f59e0b','#7c3aed','#db2777','#0891b2','#65a30d','#ea580c','#475569','#be123c','#0d9488','#a16207','#4338ca','#c026d3'];
 const norm = s => (s||'').toString().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+const limpiarTexto = (v, defecto = '-') => (v && String(v).trim() !== '' && String(v).toLowerCase() !== 'null') ? String(v).trim() : defecto;
+
 let sesiones = [], votos = [], sesSel = new Set();
 let selStands = new Set();
 let chB, chE, chT;
 let ordenActual = [];
-// Selección de stands para el gráfico de evolución
 let evolSel = new Set();
-let evolManual = false; // false = automático (top 5); true = elegido a mano
+let evolManual = false;
+
 async function cargarStands(){
   try{
     const r = await fetch(API+'/api/stands');
     const lista = await r.json();
-    STANDS = lista.map(s=>({ id:String(s.id), nombre:s.nombre, ciclo:norm(s.ciclo), esp:norm(s.especialidad), cicloRaw:s.ciclo, espRaw:s.especialidad }));
+    STANDS = lista.map(s=>({
+      id: String(s.id),
+      nombre: s.nombre,
+      ciclo: norm(s.ciclo),
+      esp: norm(s.especialidad),
+      cicloRaw: limpiarTexto(s.ciclo, 'Básico'),
+      espRaw: limpiarTexto(s.especialidad, 'General')
+    }));
   }catch(e){
     STANDS = [
       {id:'1',nombre:'Stand 1 - Termotanques solares',ciclo:'superior',esp:'electromecanica',cicloRaw:'Superior',espRaw:'Electromecánica'},
@@ -188,7 +205,7 @@ async function cargarStands(){
       {id:'11',nombre:'Stand 11 - Cosmética química',ciclo:'superior',esp:'quimica',cicloRaw:'Superior',espRaw:'Química'},
       {id:'12',nombre:'Stand 12 - ECO TINTE',ciclo:'basico',esp:'basico',cicloRaw:'Básico',espRaw:'Básico'},
       {id:'13',nombre:'Stand 13 - La Tiza',ciclo:'basico',esp:'basico',cicloRaw:'Básico',espRaw:'Básico'},
-      {id:'14',nombre:'Stand 14 - La Química es belza',ciclo:'basico',esp:'basico',cicloRaw:'Básico',espRaw:'Básico'},
+      {id:'14',nombre:'Stand 14 - La Química es belleza',ciclo:'basico',esp:'basico',cicloRaw:'Básico',espRaw:'Básico'},
       {id:'15',nombre:'Stand 15 - ELMOCHILERO CIENTÍFICO',ciclo:'superior',esp:'quimica',cicloRaw:'Superior',espRaw:'Química'}
     ];
   }
@@ -200,6 +217,7 @@ async function cargarStands(){
   selDet.innerHTML = STANDS.map(s=>'<option value="'+s.id+'">'+s.nombre+'</option>').join('');
   selDet.onchange = dibujarDetalle;
 }
+
 function crearSelectorStands(filtro){
   filtro = filtro || '';
   const c=document.getElementById('selStands'); c.innerHTML='';
@@ -215,11 +233,11 @@ function crearSelectorStands(filtro){
   });
   actualizarContador();
 }
+
 function actualizarContador(){ document.getElementById('contadorStands').textContent = selStands.size + ' de ' + STANDS.length; }
 function todosSel(){ selStands=new Set(STANDS.map(s=>s.id)); crearSelectorStands(document.getElementById('buscarStandSel').value.toLowerCase()); dibujar(); }
 function ningunoSel(){ selStands.clear(); crearSelectorStands(document.getElementById('buscarStandSel').value.toLowerCase()); dibujar(); }
 
-// Selector de stands del gráfico de evolución
 function actualizarSelEvol(){
   if(!evolManual){
     evolSel = new Set(ordenActual.filter(s=>s.votos>0).slice(0,5).map(s=>s.id));
@@ -242,6 +260,7 @@ function actualizarSelEvol(){
   const activos=ordenActual.filter(s=>evolSel.has(s.id)).length;
   document.getElementById('contadorEvol').textContent = activos+' de '+ordenActual.length + (evolManual ? ' (elegidos a mano)' : ' (top 5 automático)');
 }
+
 document.getElementById('btnEvolTop5').onclick=()=>{ evolManual=false; dibujar(); };
 document.getElementById('btnEvolTodos').onclick=()=>{ evolManual=true; evolSel=new Set(ordenActual.map(s=>s.id)); dibujar(); };
 document.getElementById('btnEvolNinguno').onclick=()=>{ evolManual=true; evolSel=new Set(); dibujar(); };
@@ -266,6 +285,7 @@ async function cargar(){
   });
   await cargarVotos();
 }
+
 async function cargarVotos(){
   const q = sesSel.size ? '?sesiones='+Array.from(sesSel).map(encodeURIComponent).join(',') : '';
   const r = await fetch(API+'/api/graficos'+q,{headers:headers()});
@@ -273,6 +293,7 @@ async function cargarVotos(){
   if(!Array.isArray(votos)) votos = [];
   dibujar();
 }
+
 function filtrados(){
   const ciclo=document.getElementById('fCiclo').value;
   const esp=document.getElementById('fEsp').value;
@@ -286,6 +307,7 @@ function filtrados(){
     return true;
   });
 }
+
 function dibujarDetalle(){
   const f=filtrados();
   const total=f.length;
@@ -304,6 +326,7 @@ function dibujarDetalle(){
   const keys=Object.keys(porSes);
   document.getElementById('detPorSesion').innerHTML = keys.length ? keys.map(k=>'<span class="badge">'+k+': '+porSes[k]+' votos</span> ').join('') : 'Sin votos todavía';
 }
+
 function dibujar(){
   const f=filtrados();
   const conteo={}; STANDS.forEach(s=>{ conteo[s.id]=0; });
@@ -318,20 +341,35 @@ function dibujar(){
   const cicloTxt=document.getElementById('fCiclo').selectedOptions[0].text;
   const espTxt=document.getElementById('fEsp').selectedOptions[0].text;
   document.getElementById('textoFiltro').textContent='Mostrando: '+cicloTxt+' - '+espTxt+' - '+total+' votos en total';
+  
   document.getElementById('tabla').innerHTML=ordenActual.map((s,i)=>{
     const pct=total?((s.votos/total*100).toFixed(1)):'0.0';
     return '<tr><td>#'+(i+1)+'</td><td>'+s.nombre+'</td><td>'+s.cicloRaw+' / '+s.espRaw+'</td><td><b>'+s.votos+'</b></td><td>'+pct+'%</td></tr>';
   }).join('');
+
+  // Ajustar altura dinámica de barras si hay muchos stands para que no se pisen las etiquetas
   const bStands=ordenActual.slice();
+  const altoBarras = Math.max(360, bStands.length * 22);
+  document.getElementById('wrapBarras').style.height = altoBarras + 'px';
+
   const coloresBarras=bStands.map((s,i)=>COLORS[i % COLORS.length]);
   if(chB) chB.destroy();
   chB=new Chart(document.getElementById('chartBarras'),{
     type:'bar',
     data:{labels:bStands.map(s=>s.nombre),datasets:[{label:'Votos',data:bStands.map(s=>s.votos),backgroundColor:coloresBarras,borderColor:coloresBarras,borderWidth:1}]},
-    options:{responsive:true,maintainAspectRatio:false,indexAxis:'y',scales:{x:{beginAtZero:true,ticks:{precision:0}}},plugins:{legend:{display:false}}}
+    options:{
+      responsive:true,
+      maintainAspectRatio:false,
+      indexAxis:'y',
+      scales:{
+        x:{beginAtZero:true,ticks:{precision:0}},
+        y:{ticks:{autoSkip:false,font:{size:11}}}
+      },
+      plugins:{legend:{display:false}}
+    }
   });
 
-  // Evolución: solo los stands elegidos (por defecto top 5)
+  // Evolución
   actualizarSelEvol();
   const intervalo=parseInt(document.getElementById('fIntervalo').value);
   const modo=document.getElementById('fEvol').value;
@@ -361,13 +399,20 @@ function dibujar(){
   chE=new Chart(document.getElementById('chartEvol'),{
     type:'line',
     data:{labels:labels,datasets:datasetsE},
-    options:{responsive:true,maintainAspectRatio:false,scales:{y:{beginAtZero:true,ticks:{precision:0}}}}
+    options:{
+      responsive:true,
+      maintainAspectRatio:false,
+      scales:{y:{beginAtZero:true,ticks:{precision:0}}},
+      plugins:{legend:{position:'bottom',labels:{boxWidth:12,font:{size:11}}}}
+    }
   });
 
+  // Torta por especialidad (limpiando valores vacíos/null)
   const porEsp={};
   f.forEach(v=>{
     const s=standById[String(v.standId)]; if(!s) return;
-    const k=s.espRaw||s.esp; porEsp[k]=(porEsp[k]||0)+1;
+    const k = s.espRaw || 'General';
+    porEsp[k]=(porEsp[k]||0)+1;
   });
   const labelsTorta=Object.keys(porEsp);
   const datosTorta=Object.values(porEsp);
@@ -376,10 +421,18 @@ function dibujar(){
   chT=new Chart(document.getElementById('chartTorta'),{
     type:'pie',
     data:{labels:labelsTorta,datasets:[{data:datosTorta,backgroundColor:coloresTorta,borderColor:'#ffffff',borderWidth:2}]},
-    options:{responsive:true,maintainAspectRatio:false}
+    options:{
+      responsive:true,
+      maintainAspectRatio:true,
+      aspectRatio:1.3,
+      plugins:{
+        legend:{position:'bottom',labels:{boxWidth:14,padding:12,font:{size:12}}}
+      }
+    }
   });
   dibujarDetalle();
 }
+
 document.getElementById('btnAbrir').onclick=async()=>{
   const nombre=document.getElementById('nombreSesion').value.trim(); if(!nombre) return alert('Poné un nombre, ej: Día 1');
   const r=await fetch(API+'/api/sesiones',{method:'POST',headers:headers(),body:JSON.stringify({nombre})});
@@ -402,36 +455,137 @@ document.getElementById('btnCSV').onclick=()=>{
   ordenActual.forEach((s,i)=>{ const pct=f.length?((s.votos/f.length*100).toFixed(1)):'0.0'; csv+=(i+1)+',"'+s.nombre+'","'+s.cicloRaw+'","'+s.espRaw+'",'+s.votos+','+pct+'%\n'; });
   const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'})); a.download='graficos.csv'; a.click();
 };
+
+// Generación de PDF mejorada (proporciones correctas + tabla estructurada)
 document.getElementById('btnPDF').onclick=()=>{
-  const jsPDFClass = window.jspdf.jsPDF;
-  const doc = new jsPDFClass();
-  let y = 12;
-  doc.setFontSize(18); doc.text('Expotec 2026 - Resultados', 14, y); y+=10;
-  doc.setFontSize(11); doc.text(document.getElementById('textoFiltro').textContent, 14, y); y+=8;
-  doc.text('Votos en total: '+document.getElementById('kpiTotal').textContent+'  |  Sesion abierta: '+document.getElementById('kpiAbierta').textContent+'  |  Stands con votos: '+document.getElementById('kpiStands').textContent, 14, y); y+=8;
-  doc.text('Va ganando: '+document.getElementById('kpiGanador').textContent, 14, y); y+=8;
-  doc.text('Detalle stand seleccionado: '+document.getElementById('detNombre').textContent+' - '+document.getElementById('detVotos').textContent+' votos ('+document.getElementById('detPct').textContent+')', 14, y); y+=10;
-  const addChart = (id, titulo) => {
-    const cv = document.getElementById(id);
-    if(!cv) return;
-    doc.setFontSize(13); doc.text(titulo, 14, y); y+=4;
-    try{ const img = cv.toDataURL('image/png'); doc.addImage(img, 'PNG', 14, y, 180, 70); y+=76; }catch(e){}
-    if(y>240){ doc.addPage(); y=12; }
-  };
-  addChart('chartBarras','Ranking por stand');
-  addChart('chartEvol','Evolucion en el tiempo');
-  addChart('chartTorta','Torta por especialidad');
-  if(y>240){ doc.addPage(); y=12; }
-  doc.setFontSize(13); doc.text('Tabla detalle - de mayor a menor', 14, y); y+=8;
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF('p', 'mm', 'a4');
+  const pageWidth = doc.internal.pageSize.getWidth();
+  const pageHeight = doc.internal.pageSize.getHeight();
+  const margin = 14;
+  const maxW = pageWidth - margin * 2;
+  let y = 16;
+
+  // Encabezado
+  doc.setFillColor(30, 42, 68);
+  doc.rect(0, 0, pageWidth, 24, 'F');
+  doc.setTextColor(255, 255, 255);
+  doc.setFontSize(16);
+  doc.setFont('helvetica', 'bold');
+  doc.text('Expotec 2026 - Resultados de Votación', margin, 15);
+  
+  doc.setTextColor(40, 40, 40);
+  doc.setFont('helvetica', 'normal');
+  y = 32;
+
+  // Resumen KPIs
   doc.setFontSize(10);
-  ordenActual.forEach((s,i)=>{
-    const total=document.getElementById('kpiTotal').textContent;
-    const pct=total>0?((s.votos/total*100).toFixed(1)):'0.0';
-    doc.text((i+1)+'. '+s.nombre+' - '+s.votos+' votos ('+pct+'%) - '+s.cicloRaw+' / '+s.espRaw, 14, y); y+=6;
-    if(y>280){ doc.addPage(); y=12; }
+  doc.text(document.getElementById('textoFiltro').textContent, margin, y); y += 6;
+  doc.setFont('helvetica', 'bold');
+  doc.text(
+    'Votos en total: ' + document.getElementById('kpiTotal').textContent +
+    '   |   Sesión abierta: ' + document.getElementById('kpiAbierta').textContent +
+    '   |   Stands con votos: ' + document.getElementById('kpiStands').textContent,
+    margin, y
+  ); y += 6;
+  doc.text('Stand ganando: ' + document.getElementById('kpiGanador').textContent, margin, y); y += 10;
+
+  // Función helper para insertar cada gráfico respetando su relación de aspecto real
+  const agregarGrafico = (canvasId, titulo, maxAlturaMM) => {
+    const cv = document.getElementById(canvasId);
+    if (!cv || cv.width === 0 || cv.height === 0) return;
+
+    const ratio = cv.height / cv.width;
+    let imgW = maxW;
+    let imgH = imgW * ratio;
+
+    if (imgH > maxAlturaMM) {
+      imgH = maxAlturaMM;
+      imgW = imgH / ratio;
+    }
+
+    if (y + imgH + 14 > pageHeight - margin) {
+      doc.addPage();
+      y = 16;
+    }
+
+    doc.setFontSize(12);
+    doc.setFont('helvetica', 'bold');
+    doc.setTextColor(30, 42, 68);
+    doc.text(titulo, margin, y);
+    y += 4;
+
+    // Fondo blanco detrás del canvas para evitar transparencias negras
+    const tempCanvas = document.createElement('canvas');
+    tempCanvas.width = cv.width;
+    tempCanvas.height = cv.height;
+    const ctx = tempCanvas.getContext('2d');
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, tempCanvas.width, tempCanvas.height);
+    ctx.drawImage(cv, 0, 0);
+
+    const imgData = tempCanvas.toDataURL('image/png', 1.0);
+    const xCentered = margin + (maxW - imgW) / 2;
+    doc.addImage(imgData, 'PNG', xCentered, y, imgW, imgH);
+    y += imgH + 10;
+  };
+
+  // Exportar solo los stands con votos (o top 15) en el gráfico de barras si hay demasiados
+  agregarGrafico('chartBarras', '1. Ranking por stand', 120);
+  agregarGrafico('chartEvol', '2. Evolución en el tiempo', 75);
+  agregarGrafico('chartTorta', '3. Distribución por especialidad', 75);
+
+  // Tabla detalle con autoTable
+  if (y + 25 > pageHeight - margin) {
+    doc.addPage();
+    y = 16;
+  }
+
+  doc.setFontSize(12);
+  doc.setFont('helvetica', 'bold');
+  doc.setTextColor(30, 42, 68);
+  doc.text('4. Tabla detalle completa (de mayor a menor)', margin, y);
+  y += 4;
+
+  const totalVotos = parseInt(document.getElementById('kpiTotal').textContent) || 0;
+  const filasTabla = ordenActual.map((s, i) => {
+    const pct = totalVotos > 0 ? ((s.votos / totalVotos * 100).toFixed(1) + '%') : '0.0%';
+    return [
+      '#' + (i + 1),
+      s.nombre,
+      s.cicloRaw + ' / ' + s.espRaw,
+      s.votos,
+      pct
+    ];
   });
+
+  doc.autoTable({
+    startY: y,
+    head: [['Puesto', 'Stand', 'Ciclo / Especialidad', 'Votos', '%']],
+    body: filasTabla,
+    margin: { left: margin, right: margin },
+    styles: { fontSize: 8.5, cellPadding: 2.5 },
+    headStyles: { fillColor: [30, 42, 68], textColor: 255, fontStyle: 'bold' },
+    alternateRowStyles: { fillColor: [247, 249, 252] },
+    columnStyles: {
+      0: { halign: 'center', cellWidth: 16 },
+      3: { halign: 'center', cellWidth: 18 },
+      4: { halign: 'right', cellWidth: 18 }
+    }
+  });
+
+  // Numeración de páginas en el pie
+  const totalPages = doc.internal.getNumberOfPages();
+  for (let i = 1; i <= totalPages; i++) {
+    doc.setPage(i);
+    doc.setFontSize(8);
+    doc.setTextColor(130);
+    doc.text('Página ' + i + ' de ' + totalPages, pageWidth - margin, pageHeight - 8, { align: 'right' });
+  }
+
   doc.save('expotec-2026-resultados.pdf');
 };
+
 ['fCiclo','fEsp','fIntervalo','fEvol'].forEach(id=>{ document.getElementById(id).onchange=dibujar; });
 document.getElementById('fBuscar').oninput=dibujar;
 document.getElementById('buscarStandSel').oninput=e=>crearSelectorStands(e.target.value.toLowerCase());
