@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="es">
 <head>
@@ -23,6 +22,7 @@
   button.light{background:#eef1f5;color:#111}
   button.danger{background:#c0392b}
   button.pdf{background:#059669}
+  button.activo{background:#2563eb;color:#fff}
   .muted{color:#666;font-size:13px}
   .kpi-box{background:#f7f9fc;border-radius:10px;padding:12px;flex:1;min-width:130px;text-align:center}
   .kpi{font-size:28px;font-weight:700;line-height:1.1}
@@ -46,7 +46,6 @@
 <body>
 <header><b>Gráficos - Expotec 2026</b><div class="row"><a href="index.html" style="color:#fff">Volver</a><button class="pdf" id="btnPDF">Descargar PDF</button></div></header>
 <div class="wrap" id="reporte">
-
   <div class="card">
     <h2>1. Sesiones</h2>
     <p class="muted">Abrí una sesión cuando empieza la votación. Todo lo que se vote va a esa sesión.</p>
@@ -62,7 +61,6 @@
       <button id="btnBorrarSesion" class="danger">Borrar sesión de prueba</button>
     </div>
   </div>
-
   <div class="card">
     <h2>2. ¿Qué quiero ver?</h2>
     <div class="row">
@@ -75,6 +73,12 @@
       <input id="fBuscar" placeholder="Buscar stand por nombre...">
       <button id="btnCSV" class="light">Exportar CSV</button>
     </div>
+    <div class="row" style="margin-top:12px">
+      <label>Colores en Ranking y Evolución:</label>
+      <button class="light activo" id="btnColorEsp">Por especialidad</button>
+      <button class="light" id="btnColorDistinto">Cada stand un color distinto</button>
+    </div>
+    <p class="muted" id="textoModoColor">Ahora: por especialidad. La torta siempre queda por especialidad.</p>
     <p style="margin-top:12px"><b>Sesiones a incluir:</b></p>
     <div id="checkSesiones" class="sel"></div>
     <details>
@@ -87,7 +91,6 @@
       <div id="selStands" class="sel"></div>
     </details>
   </div>
-
   <div class="card">
     <h3>Resumen de lo filtrado</h3>
     <div class="row">
@@ -98,7 +101,6 @@
     </div>
     <p class="muted" id="textoFiltro">Mostrando: todos los votos</p>
   </div>
-
   <div class="card">
     <h3>Ranking - ¿Quién tiene más votos?</h3>
     <div class="row" style="margin-bottom:10px">
@@ -106,6 +108,7 @@
       <button class="light" onclick="setRankingTop(10)">Top 10</button>
       <button class="light" onclick="setRankingTop(15)">Top 15</button>
       <button class="light" onclick="setRankingTop(999)">Todos</button>
+      <button class="light" id="btnRankNingunoTop">Ninguno</button>
     </div>
     <details>
       <summary>Elegir stands específicos para el Ranking - <span id="contadorRanking">0 de 0</span></summary>
@@ -119,13 +122,14 @@
       <canvas id="chartBarras"></canvas>
     </div>
   </div>
-
   <div class="card">
     <h3>Evolución en el tiempo</h3>
     <details open>
       <summary>Elegir stands del gráfico - <span id="contadorEvol">0 de 0</span></summary>
       <div class="row" style="margin-top:10px">
         <button class="light" id="btnEvolTop5">Top 5</button>
+        <button class="light" id="btnEvolTop10">Top 10</button>
+        <button class="light" id="btnEvolTop15">Top 15</button>
         <button class="light" id="btnEvolTodos">Todos</button>
         <button class="light" id="btnEvolNinguno">Ninguno</button>
       </div>
@@ -135,7 +139,6 @@
       <canvas id="chartEvol"></canvas>
     </div>
   </div>
-
   <div class="card">
     <h3>Gráfico de Pastel (Distribución)</h3>
     <div class="row" style="margin-bottom:10px">
@@ -150,7 +153,6 @@
       <canvas id="chartTorta"></canvas>
     </div>
   </div>
-
   <div class="card">
     <h3>Tabla detalle - Ordenada de mayor a menor</h3>
     <div class="tabla-wrap">
@@ -158,7 +160,6 @@
     </div>
   </div>
 </div>
-
 <script>
 const API = 'https://expotec-votacion2026.onrender.com';
 let adminKey = localStorage.getItem('adminKey') || '';
@@ -166,35 +167,46 @@ if(!adminKey){ adminKey = prompt('Clave admin:') || ''; localStorage.setItem('ad
 const headers = () => ({ 'x-admin-key': adminKey, 'Content-Type': 'application/json' });
 let STANDS = [];
 let standById = {};
-
 const norm = s => (s||'').toString().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
-
+// Colores fijos por especialidad - SOLO para la torta y para el modo "Por especialidad"
 const getColorClasificacion = (texto) => {
   const t = norm(texto);
-  if (t.includes('quimica')) return '#38bdf8';       // Celeste
-  if (t.includes('programacion')) return '#111827';  // Negro
-  if (t.includes('electromecanica')) return '#2563eb';// Azul
-  if (t.includes('basico')) return '#facc15';        // Amarillo
-  if (t.includes('colaboracion') || t.includes('sin especialidad')) return '#7c3aed'; // Violeta
+  if (t.includes('quimica')) return '#38bdf8';
+  if (t.includes('programacion')) return '#111827';
+  if (t.includes('electromecanica')) return '#2563eb';
+  if (t.includes('basico')) return '#facc15';
+  if (t.includes('colaboracion') || t.includes('sin especialidad')) return '#7c3aed';
   return '#94a3b8';
 };
-
+// Colores distintos por stand - para Ranking y Evolución cuando está en modo distinto
+let modoColor = 'especialidad';
+const PALETA_DISTINTA = ['#ef4444','#f97316','#f59e0b','#84cc16','#22c55e','#14b8a6','#06b6d4','#3b82f6','#8b5cf6','#ec4899','#eab308','#10b981','#0ea5e9','#a855f7','#d946ef','#fb7185','#64748b','#78350f','#065f46','#be123c'];
+function getColorStandUnico(s){
+  if(!s) return '#94a3b8';
+  const idx = STANDS.findIndex(x => x.id === String(s.id));
+  if(idx < 0) return '#94a3b8';
+  return PALETA_DISTINTA[idx % PALETA_DISTINTA.length];
+}
+function getColorParaGrafico(s){
+  if(modoColor === 'distinto') return getColorStandUnico(s);
+  return getColorClasificacion(s ? s.areaRaw : '');
+}
+function actualizarBotonesColor(){
+  document.getElementById('btnColorEsp').classList.toggle('activo', modoColor === 'especialidad');
+  document.getElementById('btnColorDistinto').classList.toggle('activo', modoColor === 'distinto');
+  document.getElementById('textoModoColor').textContent = modoColor === 'distinto' ? 'Ahora: cada stand tiene su propio color en Ranking y Evolución. La torta siempre queda por especialidad.' : 'Ahora: por especialidad. La torta siempre queda por especialidad.';
+}
 let sesiones = [], votos = [], sesSel = new Set();
 let selStands = new Set();
 let chB, chE, chT;
 let ordenActual = [];
 let evolSel = new Set();
 let evolManual = false;
+let evolLimite = 5;
 let rankingLimit = 5;
 let rankSel = new Set();
 let rankManual = false;
-
-function setRankingTop(n) {
-  rankingLimit = n;
-  rankManual = false;
-  dibujar();
-}
-
+function setRankingTop(n){ rankingLimit = n; rankManual = false; dibujar(); }
 async function cargarStands(){
   try{
     const r = await fetch(API+'/api/stands');
@@ -203,23 +215,9 @@ async function cargarStands(){
       const cicloVal = norm(s.ciclo);
       const esBasico = cicloVal.includes('basico');
       const tieneEsp = s.especialidad && String(s.especialidad).toLowerCase() !== 'null' && String(s.especialidad).trim() !== '';
-      
       let areaVal = '';
-      if(esBasico){
-        areaVal = 'Básico';
-      } else if(tieneEsp){
-        areaVal = String(s.especialidad).trim();
-      } else {
-        areaVal = 'Superior (Colaboración)';
-      }
-      
-      return {
-        id: String(s.id),
-        nombre: s.nombre,
-        ciclo: esBasico ? 'basico' : 'superior',
-        cicloRaw: esBasico ? 'Básico' : 'Superior',
-        areaRaw: areaVal
-      };
+      if(esBasico){ areaVal = 'Básico'; } else if(tieneEsp){ areaVal = String(s.especialidad).trim(); } else { areaVal = 'Superior (Colaboración)'; }
+      return { id: String(s.id), nombre: s.nombre, ciclo: esBasico ? 'basico' : 'superior', cicloRaw: esBasico ? 'Básico' : 'Superior', areaRaw: areaVal };
     });
   }catch(e){
     STANDS = [
@@ -233,7 +231,6 @@ async function cargarStands(){
   selStands = new Set(STANDS.map(s=>s.id));
   crearSelectorStands();
 }
-
 function crearSelectorStands(filtro){
   filtro = filtro || '';
   const c=document.getElementById('selStands'); c.innerHTML='';
@@ -243,90 +240,63 @@ function crearSelectorStands(filtro){
     input.type='checkbox';
     input.checked=selStands.has(s.id);
     input.onchange=e=>{ if(e.target.checked) selStands.add(s.id); else selStands.delete(s.id); actualizarContador(); dibujar(); };
-    
     const colorHex = getColorClasificacion(s.areaRaw);
     const dot = document.createElement('span');
     dot.className = 'color-dot';
     dot.style.backgroundColor = colorHex;
-
-    l.appendChild(input);
-    l.appendChild(dot);
-    l.appendChild(document.createTextNode(' '+s.nombre));
-    c.appendChild(l);
+    l.appendChild(input); l.appendChild(dot); l.appendChild(document.createTextNode(' '+s.nombre)); c.appendChild(l);
   });
   actualizarContador();
 }
-
 function actualizarContador(){ document.getElementById('contadorStands').textContent = selStands.size + ' de ' + STANDS.length; }
 function todosSel(){ selStands=new Set(STANDS.map(s=>s.id)); crearSelectorStands(document.getElementById('buscarStandSel').value.toLowerCase()); dibujar(); }
 function ningunoSel(){ selStands.clear(); crearSelectorStands(document.getElementById('buscarStandSel').value.toLowerCase()); dibujar(); }
-
 function actualizarSelRanking(){
-  if(!rankManual){
-    rankSel = new Set(ordenActual.slice(0, rankingLimit).map(s=>s.id));
-  }
+  if(!rankManual){ rankSel = new Set(ordenActual.slice(0, rankingLimit).map(s=>s.id)); }
   const c = document.getElementById('selRanking'); c.innerHTML = '';
   ordenActual.forEach(s => {
     const l = document.createElement('label');
     const input = document.createElement('input');
     input.type = 'checkbox';
     input.checked = rankSel.has(s.id);
-    input.onchange = e => {
-      rankManual = true;
-      if(e.target.checked) rankSel.add(s.id); else rankSel.delete(s.id);
-      dibujar();
-    };
-    const colorHex = getColorClasificacion(s.areaRaw);
+    input.onchange = e => { rankManual = true; if(e.target.checked) rankSel.add(s.id); else rankSel.delete(s.id); dibujar(); };
+    const colorHex = getColorParaGrafico(standById[s.id] || s);
     const dot = document.createElement('span');
     dot.className = 'color-dot';
     dot.style.backgroundColor = colorHex;
-
-    l.appendChild(input);
-    l.appendChild(dot);
-    l.appendChild(document.createTextNode(' ' + s.nombre + ' (' + s.votos + ')'));
-    c.appendChild(l);
+    l.appendChild(input); l.appendChild(dot); l.appendChild(document.createTextNode(' ' + s.nombre + ' (' + s.votos + ')')); c.appendChild(l);
   });
   const activos = ordenActual.filter(s => rankSel.has(s.id)).length;
   document.getElementById('contadorRanking').textContent = activos + ' de ' + ordenActual.length + (rankManual ? ' (personalizado)' : ' (top automático)');
 }
-
 document.getElementById('btnRankTodos').onclick = () => { rankManual = true; rankSel = new Set(ordenActual.map(s => s.id)); dibujar(); };
 document.getElementById('btnRankNinguno').onclick = () => { rankManual = true; rankSel = new Set(); dibujar(); };
-
+document.getElementById('btnRankNingunoTop').onclick = () => { rankManual = true; rankSel = new Set(); dibujar(); };
 function actualizarSelEvol(){
-  if(!evolManual){
-    evolSel = new Set(ordenActual.filter(s=>s.votos>0).slice(0,5).map(s=>s.id));
-  }
+  if(!evolManual){ evolSel = new Set(ordenActual.filter(s=>s.votos>0).slice(0,evolLimite).map(s=>s.id)); }
   const c=document.getElementById('selEvol'); c.innerHTML='';
   ordenActual.forEach(s=>{
     const l=document.createElement('label');
     const input=document.createElement('input');
     input.type='checkbox';
     input.checked=evolSel.has(s.id);
-    input.onchange=e=>{
-      evolManual=true;
-      if(e.target.checked) evolSel.add(s.id); else evolSel.delete(s.id);
-      dibujar();
-    };
-    
-    const colorHex = getColorClasificacion(s.areaRaw);
+    input.onchange=e=>{ evolManual=true; if(e.target.checked) evolSel.add(s.id); else evolSel.delete(s.id); dibujar(); };
+    const colorHex = getColorParaGrafico(standById[s.id] || s);
     const dot = document.createElement('span');
     dot.className = 'color-dot';
     dot.style.backgroundColor = colorHex;
-
-    l.appendChild(input);
-    l.appendChild(dot);
-    l.appendChild(document.createTextNode(' '+s.nombre+' ('+s.votos+')'));
-    c.appendChild(l);
+    l.appendChild(input); l.appendChild(dot); l.appendChild(document.createTextNode(' '+s.nombre+' ('+s.votos+')')); c.appendChild(l);
   });
   const activos=ordenActual.filter(s=>evolSel.has(s.id)).length;
-  document.getElementById('contadorEvol').textContent = activos+' de '+ordenActual.length + (evolManual ? ' (elegidos a mano)' : ' (top 5 automático)');
+  document.getElementById('contadorEvol').textContent = activos+' de '+ordenActual.length + (evolManual ? ' (elegidos a mano)' : ' (top '+evolLimite+' automático)');
 }
-
-document.getElementById('btnEvolTop5').onclick=()=>{ evolManual=false; dibujar(); };
+document.getElementById('btnEvolTop5').onclick=()=>{ evolManual=false; evolLimite=5; dibujar(); };
+document.getElementById('btnEvolTop10').onclick=()=>{ evolManual=false; evolLimite=10; dibujar(); };
+document.getElementById('btnEvolTop15').onclick=()=>{ evolManual=false; evolLimite=15; dibujar(); };
 document.getElementById('btnEvolTodos').onclick=()=>{ evolManual=true; evolSel=new Set(ordenActual.map(s=>s.id)); dibujar(); };
 document.getElementById('btnEvolNinguno').onclick=()=>{ evolManual=true; evolSel=new Set(); dibujar(); };
-
+document.getElementById('btnColorEsp').onclick=()=>{ modoColor='especialidad'; actualizarBotonesColor(); dibujar(); };
+document.getElementById('btnColorDistinto').onclick=()=>{ modoColor='distinto'; actualizarBotonesColor(); dibujar(); };
 async function cargar(){
   const rS = await fetch(API+'/api/sesiones',{headers:headers()});
   sesiones = await rS.json();
@@ -341,13 +311,10 @@ async function cargar(){
     input.type='checkbox';
     input.checked=sesSel.has(s.nombre);
     input.onchange=e=>{ if(e.target.checked) sesSel.add(s.nombre); else sesSel.delete(s.nombre); cargarVotos(); };
-    l.appendChild(input);
-    l.appendChild(document.createTextNode(' '+s.nombre));
-    chk.appendChild(l);
+    l.appendChild(input); l.appendChild(document.createTextNode(' '+s.nombre)); chk.appendChild(l);
   });
   await cargarVotos();
 }
-
 async function cargarVotos(){
   const q = sesSel.size ? '?sesiones='+Array.from(sesSel).map(encodeURIComponent).join(',') : '';
   const r = await fetch(API+'/api/graficos'+q,{headers:headers()});
@@ -355,7 +322,6 @@ async function cargarVotos(){
   if(!Array.isArray(votos)) votos = [];
   dibujar();
 }
-
 function filtrados(){
   const ciclo=document.getElementById('fCiclo').value;
   const esp=document.getElementById('fEsp').value;
@@ -373,7 +339,6 @@ function filtrados(){
     return true;
   });
 }
-
 function dibujar(){
   const f=filtrados();
   const conteo={}; STANDS.forEach(s=>{ conteo[s.id]=0; });
@@ -383,129 +348,47 @@ function dibujar(){
   const abierta=sesiones.find(s=>s.abierta);
   document.getElementById('kpiAbierta').textContent=abierta? f.filter(v=>v.sesion===abierta.nombre).length:0;
   document.getElementById('kpiStands').textContent=Object.values(conteo).filter(x=>x>0).length;
-  
-  ordenActual = STANDS.filter(s=>selStands.has(s.id)).map(s=>({
-    id:s.id,
-    nombre:s.nombre,
-    ciclo:s.ciclo,
-    cicloRaw:s.cicloRaw,
-    areaRaw:s.areaRaw,
-    votos:conteo[s.id]
-  })).sort((a,b)=>b.votos-a.votos || a.nombre.localeCompare(b.nombre));
-
+  ordenActual = STANDS.filter(s=>selStands.has(s.id)).map(s=>({ id:s.id, nombre:s.nombre, ciclo:s.ciclo, cicloRaw:s.cicloRaw, areaRaw:s.areaRaw, votos:conteo[s.id] })).sort((a,b)=>b.votos-a.votos || a.nombre.localeCompare(b.nombre));
   document.getElementById('kpiGanador').textContent = ordenActual.length && ordenActual[0].votos>0 ? ordenActual[0].nombre : '-';
   const cicloTxt=document.getElementById('fCiclo').selectedOptions[0].text;
   const espTxt=document.getElementById('fEsp').selectedOptions[0].text;
   document.getElementById('textoFiltro').textContent='Mostrando: '+cicloTxt+' - '+espTxt+' - '+total+' votos en total';
-  
   document.getElementById('tabla').innerHTML=ordenActual.map((s,i)=>{
     const pct=total?((s.votos/total*100).toFixed(1)):'0.0';
     const textoArea = s.ciclo === 'basico' ? 'Básico' : (s.areaRaw.includes('Colaboración') ? 'Superior - Colaboración' : s.cicloRaw + ' / ' + s.areaRaw);
     return '<tr><td>#'+(i+1)+'</td><td>'+s.nombre+'</td><td>'+textoArea+'</td><td><b>'+s.votos+'</b></td><td>'+pct+'%</td></tr>';
   }).join('');
-
   actualizarSelRanking();
   const bStands = ordenActual.filter(s => rankSel.has(s.id));
   const altoBarras = Math.max(300, bStands.length * 25);
   document.getElementById('wrapBarras').style.height = altoBarras + 'px';
-
-  const coloresBarras = bStands.map(s => getColorClasificacion(s.areaRaw));
+  const coloresBarras = bStands.map(s => getColorParaGrafico(standById[s.id] || s));
   if(chB) chB.destroy();
-  chB=new Chart(document.getElementById('chartBarras'),{
-    type:'bar',
-    data:{labels:bStands.map(s=>s.nombre),datasets:[{label:'Votos',data:bStands.map(s=>s.votos),backgroundColor:coloresBarras,borderColor:coloresBarras,borderWidth:1}]},
-    options:{
-      responsive:true,
-      maintainAspectRatio:false,
-      indexAxis:'y',
-      scales:{
-        x:{beginAtZero:true,ticks:{precision:0}},
-        y:{ticks:{autoSkip:false,font:{size:11}}}
-      },
-      plugins:{legend:{display:false}}
-    }
-  });
-
+  chB=new Chart(document.getElementById('chartBarras'),{ type:'bar', data:{labels:bStands.map(s=>s.nombre),datasets:[{label:'Votos',data:bStands.map(s=>s.votos),backgroundColor:coloresBarras,borderColor:coloresBarras,borderWidth:1}]}, options:{ responsive:true, maintainAspectRatio:false, indexAxis:'y', scales:{ x:{beginAtZero:true,ticks:{precision:0}}, y:{ticks:{autoSkip:false,font:{size:11}}} }, plugins:{legend:{display:false}} } });
   actualizarSelEvol();
   const intervalo=parseInt(document.getElementById('fIntervalo').value);
   const modo=document.getElementById('fEvol').value;
   const eStands=ordenActual.filter(o=>evolSel.has(o.id)).map(o=>standById[o.id]);
   const fOrd=f.slice().sort((a,b)=>new Date(a.createdAt)-new Date(b.createdAt));
-  const buckets={};
-  const labels=[];
-  fOrd.forEach(v=>{
-    const d=new Date(v.createdAt);
-    const b=new Date(Math.floor(d.getTime()/(intervalo*60000))*(intervalo*60000));
-    const k=b.toLocaleTimeString('es-AR',{hour:'2-digit',minute:'2-digit'});
-    if(!buckets[k]){ buckets[k]={}; labels.push(k); }
-    buckets[k][String(v.standId)]=(buckets[k][String(v.standId)]||0)+1;
-  });
+  const buckets={}; const labels=[];
+  fOrd.forEach(v=>{ const d=new Date(v.createdAt); const b=new Date(Math.floor(d.getTime()/(intervalo*60000))*(intervalo*60000)); const k=b.toLocaleTimeString('es-AR',{hour:'2-digit',minute:'2-digit'}); if(!buckets[k]){ buckets[k]={}; labels.push(k); } buckets[k][String(v.standId)]=(buckets[k][String(v.standId)]||0)+1; });
   labels.sort();
-  const datasetsE=eStands.map(s=>{
-    let acc=0;
-    const data=labels.map(l=>{
-      const c=(buckets[l] && buckets[l][s.id]) || 0;
-      if(modo==='acumulada'){ acc+=c; return acc; }
-      return c;
-    });
-    const colorEvol = getColorClasificacion(s.areaRaw);
-    return {label:s.nombre,data:data,borderColor:colorEvol,backgroundColor:colorEvol,fill:false,tension:0.2};
-  });
+  const datasetsE=eStands.map(s=>{ let acc=0; const data=labels.map(l=>{ const c=(buckets[l] && buckets[l][s.id]) || 0; if(modo==='acumulada'){ acc+=c; return acc; } return c; }); const colorEvol = getColorParaGrafico(s); return {label:s.nombre,data:data,borderColor:colorEvol,backgroundColor:colorEvol,fill:false,tension:0.2}; });
   if(chE) chE.destroy();
-  chE=new Chart(document.getElementById('chartEvol'),{
-    type:'line',
-    data:{labels:labels,datasets:datasetsE},
-    options:{
-      responsive:true,
-      maintainAspectRatio:false,
-      scales:{y:{beginAtZero:true,ticks:{precision:0}}},
-      plugins:{legend:{position:'bottom',labels:{boxWidth:12,font:{size:11}}}}
-    }
-  });
-
-  // Torta con Top 10 por stand integrado correctamente
+  chE=new Chart(document.getElementById('chartEvol'),{ type:'line', data:{labels:labels,datasets:datasetsE}, options:{ responsive:true, maintainAspectRatio:false, scales:{y:{beginAtZero:true,ticks:{precision:0}}}, plugins:{legend:{position:'bottom',labels:{boxWidth:12,font:{size:11}}}} } });
   const tipoTorta = document.getElementById('fTipoTorta').value;
   const porGrupo = {};
-  
-  if(tipoTorta === 'stand'){
-    ordenActual.filter(s=>s.votos>0).slice(0,10).forEach(s=>{
-      porGrupo[s.nombre] = s.votos;
-    });
-  } else {
-    f.forEach(v=>{
-      const s=standById[String(v.standId)]; if(!s) return;
-      let k = s.areaRaw;
-      if(tipoTorta === 'ciclo') k = s.cicloRaw;
-      porGrupo[k]=(porGrupo[k]||0)+1;
-    });
-  }
-
+  if(tipoTorta === 'stand'){ ordenActual.filter(s=>s.votos>0).slice(0,10).forEach(s=>{ porGrupo[s.nombre] = s.votos; }); } else { f.forEach(v=>{ const s=standById[String(v.standId)]; if(!s) return; let k = s.areaRaw; if(tipoTorta === 'ciclo') k = s.cicloRaw; porGrupo[k]=(porGrupo[k]||0)+1; }); }
   const labelsTorta = Object.keys(porGrupo);
   const datosTorta = Object.values(porGrupo);
   const coloresTorta = labelsTorta.map(k => {
     if(tipoTorta === 'ciclo') return norm(k).includes('basico') ? '#facc15' : '#2563eb';
-    if(tipoTorta === 'stand'){
-      const st = STANDS.find(x => x.nombre === k);
-      return getColorClasificacion(st ? st.areaRaw : k);
-    }
+    if(tipoTorta === 'stand'){ const st = STANDS.find(x => x.nombre === k); return getColorStandUnico(st); }
     return getColorClasificacion(k);
   });
-
   if(chT) chT.destroy();
-  chT=new Chart(document.getElementById('chartTorta'),{
-    type:'pie',
-    data:{labels:labelsTorta,datasets:[{data:datosTorta,backgroundColor:coloresTorta,borderColor:'#ffffff',borderWidth:2}]},
-    options:{
-      responsive:true,
-      maintainAspectRatio:true,
-      aspectRatio:1.3,
-      plugins:{
-        legend:{position:'bottom',labels:{boxWidth:14,padding:12,font:{size:12}}}
-      }
-    }
-  });
+  chT=new Chart(document.getElementById('chartTorta'),{ type:'pie', data:{labels:labelsTorta,datasets:[{data:datosTorta,backgroundColor:coloresTorta,borderColor:'#ffffff',borderWidth:2}]}, options:{ responsive:true, maintainAspectRatio:true, aspectRatio:1.3, plugins:{ legend:{position:'bottom',labels:{boxWidth:14,padding:12,font:{size:12}}} } } });
 }
-
 document.getElementById('btnAbrir').onclick=async()=>{
   const nombre=document.getElementById('nombreSesion').value.trim(); if(!nombre) return alert('Poné un nombre, ej: Día 1');
   const r=await fetch(API+'/api/sesiones',{method:'POST',headers:headers(),body:JSON.stringify({nombre})});
@@ -528,7 +411,6 @@ document.getElementById('btnCSV').onclick=()=>{
   ordenActual.forEach((s,i)=>{ const pct=f.length?((s.votos/f.length*100).toFixed(1)):'0.0'; csv+=(i+1)+',"'+s.nombre+'","'+s.cicloRaw+'","'+s.areaRaw+'",'+s.votos+','+pct+'%\n'; });
   const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'})); a.download='graficos.csv'; a.click();
 };
-
 document.getElementById('btnPDF').onclick=()=>{
   const { jsPDF } = window.jspdf;
   const doc = new jsPDF('p', 'mm', 'a4');
@@ -537,115 +419,57 @@ document.getElementById('btnPDF').onclick=()=>{
   const margin = 14;
   const maxW = pageWidth - margin * 2;
   let y = 16;
-
   doc.setFillColor(30, 42, 68);
   doc.rect(0, 0, pageWidth, 24, 'F');
   doc.setTextColor(255, 255, 255);
   doc.setFontSize(16);
   doc.setFont('helvetica', 'bold');
   doc.text('Expotec 2026 - Resultados de Votación', margin, 15);
-  
   doc.setTextColor(40, 40, 40);
   doc.setFont('helvetica', 'normal');
   y = 32;
-
   doc.setFontSize(10);
   doc.text(document.getElementById('textoFiltro').textContent, margin, y); y += 6;
   doc.setFont('helvetica', 'bold');
-  doc.text(
-    'Votos en total: ' + document.getElementById('kpiTotal').textContent +
-    '   |   Sesión abierta: ' + document.getElementById('kpiAbierta').textContent +
-    '   |   Stands con votos: ' + document.getElementById('kpiStands').textContent,
-    margin, y
-  ); y += 6;
+  doc.text('Votos en total: ' + document.getElementById('kpiTotal').textContent + '   |   Sesión abierta: ' + document.getElementById('kpiAbierta').textContent + '   |   Stands con votos: ' + document.getElementById('kpiStands').textContent, margin, y); y += 6;
   doc.text('Stand ganando: ' + document.getElementById('kpiGanador').textContent, margin, y); y += 10;
-
   const agregarGrafico = (canvasId, titulo, maxAlturaMM) => {
     const cv = document.getElementById(canvasId);
     if (!cv || cv.width === 0 || cv.height === 0) return;
-
     const ratio = cv.height / cv.width;
     let imgW = maxW;
     let imgH = imgW * ratio;
-
-    if (imgH > maxAlturaMM) {
-      imgH = maxAlturaMM;
-      imgW = imgH / ratio;
-    }
-
-    if (y + imgH + 14 > pageHeight - margin) {
-      doc.addPage();
-      y = 16;
-    }
-
+    if (imgH > maxAlturaMM) { imgH = maxAlturaMM; imgW = imgH / ratio; }
+    if (y + imgH + 14 > pageHeight - margin) { doc.addPage(); y = 16; }
     doc.setFontSize(12);
     doc.setFont('helvetica', 'bold');
     doc.setTextColor(30, 42, 68);
-    doc.text(titulo, margin, y);
-    y += 4;
-
+    doc.text(titulo, margin, y); y += 4;
     const tempCanvas = document.createElement('canvas');
-    tempCanvas.width = cv.width;
-    tempCanvas.height = cv.height;
+    tempCanvas.width = cv.width; tempCanvas.height = cv.height;
     const ctx = tempCanvas.getContext('2d');
-    ctx.fillStyle = '#ffffff';
-    ctx.fillRect(0, 0, tempCanvas.width, tempCanvas.height);
-    ctx.drawImage(cv, 0, 0);
-
+    ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, tempCanvas.width, tempCanvas.height); ctx.drawImage(cv, 0, 0);
     const imgData = tempCanvas.toDataURL('image/png', 1.0);
     const xCentered = margin + (maxW - imgW) / 2;
-    doc.addImage(imgData, 'PNG', xCentered, y, imgW, imgH);
-    y += imgH + 10;
+    doc.addImage(imgData, 'PNG', xCentered, y, imgW, imgH); y += imgH + 10;
   };
-
   agregarGrafico('chartBarras', '1. Ranking por stand', 120);
   agregarGrafico('chartEvol', '2. Evolución en el tiempo', 75);
   agregarGrafico('chartTorta', '3. Distribución de votos', 75);
-
-  if (y + 25 > pageHeight - margin) {
-    doc.addPage();
-    y = 16;
-  }
-
-  doc.setFontSize(12);
-  doc.setFont('helvetica', 'bold');
-  doc.setTextColor(30, 42, 68);
-  doc.text('4. Tabla detalle completa (de mayor a menor)', margin, y);
-  y += 4;
-
+  if (y + 25 > pageHeight - margin) { doc.addPage(); y = 16; }
+  doc.setFontSize(12); doc.setFont('helvetica', 'bold'); doc.setTextColor(30, 42, 68);
+  doc.text('4. Tabla detalle completa (de mayor a menor)', margin, y); y += 4;
   const totalVotos = parseInt(document.getElementById('kpiTotal').textContent) || 0;
   const filasTabla = ordenActual.map((s, i) => {
     const pct = totalVotos > 0 ? ((s.votos / totalVotos * 100).toFixed(1) + '%') : '0.0%';
     const textoArea = s.ciclo === 'basico' ? 'Básico' : (s.areaRaw.includes('Colaboración') ? 'Superior - Colaboración' : s.cicloRaw + ' / ' + s.areaRaw);
     return ['#' + (i + 1), s.nombre, textoArea, s.votos, pct];
   });
-
-  doc.autoTable({
-    startY: y,
-    head: [['Puesto', 'Stand', 'Ciclo / Especialidad', 'Votos', '%']],
-    body: filasTabla,
-    margin: { left: margin, right: margin },
-    styles: { fontSize: 8.5, cellPadding: 2.5 },
-    headStyles: { fillColor: [30, 42, 68], textColor: 255, fontStyle: 'bold' },
-    alternateRowStyles: { fillColor: [247, 249, 252] },
-    columnStyles: {
-      0: { halign: 'center', cellWidth: 16 },
-      3: { halign: 'center', cellWidth: 18 },
-      4: { halign: 'right', cellWidth: 18 }
-    }
-  });
-
+  doc.autoTable({ startY: y, head: [['Puesto', 'Stand', 'Ciclo / Especialidad', 'Votos', '%']], body: filasTabla, margin: { left: margin, right: margin }, styles: { fontSize: 8.5, cellPadding: 2.5 }, headStyles: { fillColor: [30, 42, 68], textColor: 255, fontStyle: 'bold' }, alternateRowStyles: { fillColor: [247, 249, 252] }, columnStyles: { 0: { halign: 'center', cellWidth: 16 }, 3: { halign: 'center', cellWidth: 18 }, 4: { halign: 'right', cellWidth: 18 } } });
   const totalPages = doc.internal.getNumberOfPages();
-  for (let i = 1; i <= totalPages; i++) {
-    doc.setPage(i);
-    doc.setFontSize(8);
-    doc.setTextColor(130);
-    doc.text('Página ' + i + ' de ' + totalPages, pageWidth - margin, pageHeight - 8, { align: 'right' });
-  }
-
+  for (let i = 1; i <= totalPages; i++) { doc.setPage(i); doc.setFontSize(8); doc.setTextColor(130); doc.text('Página ' + i + ' de ' + totalPages, pageWidth - margin, pageHeight - 8, { align: 'right' }); }
   doc.save('expotec-2026-resultados.pdf');
 };
-
 ['fCiclo','fEsp','fIntervalo','fEvol'].forEach(id=>{ document.getElementById(id).onchange=dibujar; });
 document.getElementById('fBuscar').oninput=dibujar;
 document.getElementById('buscarStandSel').oninput=e=>crearSelectorStands(e.target.value.toLowerCase());
